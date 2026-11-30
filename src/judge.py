@@ -15,7 +15,7 @@ def judge(result: dict) -> dict:
         dropped               낙하 수 (개)
         max_time_per_plate    판당 걸린 시간 중 최댓값 (s)
         moves_in_protect_zone 보호 구역 안 팔 이동 횟수 (회)
-        early_unbolt_signal   핀 체결 전 해체 신호 횟수 (회)
+        early_unbolt_signal   집게 체결 확인 전 '볼트 해체 가능' 표시 횟수 (회)
         early_pull            분리 완료 전 빼내기 횟수 (회)
     """
     r01 = result["placed_in_order"] == PLATE_COUNT
