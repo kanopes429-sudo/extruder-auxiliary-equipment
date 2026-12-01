@@ -1,3 +1,4 @@
+"""기능 흐름도: 단계마다 감지 → 판단 → 행동."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -8,87 +9,98 @@ for f in font_manager.findSystemFonts():
         font_manager.fontManager.addfont(f)
 plt.rcParams["font.family"] = "Noto Sans CJK JP"
 
-KIND = {"감지": "#DDEBFF", "판단": "#ECECFF", "행동": "#E3F5E1", "안전": "#FFE3E3", "운영": "#F1F1F1"}
-EDGE = {"감지": "#4A7BD0", "판단": "#9370DB", "행동": "#4C9A4C", "안전": "#D04A4A", "운영": "#888888"}
+FC = {"감지": "#DDEBFF", "판단": "#ECECFF", "행동": "#E3F5E1"}
+EC = {"감지": "#4A7BD0", "판단": "#9370DB", "행동": "#4C9A4C"}
 
-F = {
- "F-01": ("다음 판 정하기", "판단", "R-01"), "F-02": ("판 위치 확인", "감지", "R-01"),
- "F-03": ("판으로 다가가기", "행동", "R-03"), "F-04": ("갈고리로 잡기", "행동", "R-01·02"),
- "F-05": ("체결 확인", "감지", "R-02·06"), "F-06": ("해체 가능 알리기", "판단", "R-06"),
- "F-07": ("붙잡고 기다리며\n처짐 감시", "감지", "R-07·08"), "F-08": ("곧게 빼내기", "행동", "R-09·15"),
- "F-09": ("걸림·과부하 판정", "판단", "R-09·15"), "F-10": ("기울여 자리 잡기", "행동", "R-02"),
- "F-11": ("바닥 장애물 확인", "감지", "R-12"), "F-12": ("낮게 옮기기", "행동", "R-02·03·10"),
- "F-13": ("내려놓고 풀기", "행동", "R-01"), "F-14": ("결과 확인", "감지", "R-01·02"),
- "F-15": ("작업자 거리 감시\n감속·정지", "안전", "R-04·05"), "F-16": ("충돌 감지 정지", "안전", "R-14"),
- "F-17": ("안전 순서 잠금", "안전", "R-06·07·12·13"), "F-18": ("후퇴·홈 (요청 시)", "행동", "R-13"),
- "F-19": ("상태 표시·\n버튼 처리", "운영", "R-16"), "F-20": ("결과 기록", "운영", "R-11"),
-}
-W, H = 15, 9
-WB = 14.0
-pos = {}
-rows = [["F-01", "F-02", "F-03", "F-04", "F-05"], ["F-06", "F-07", "F-08", "F-09", "F-10"], ["F-11", "F-12", "F-13", "F-14"]]
-ys = [78, 55, 32]
-for r, ids in enumerate(rows):
-    for i, k in enumerate(ids):
-        pos[k] = (4 + i * 19, ys[r])
-for i, k in enumerate(["F-15", "F-16", "F-17", "F-18", "F-19", "F-20"]):
-    pos[k] = (4.5 + i * 15.4, 7.5)
+steps = [
+    ("1. 측정·접근", [("F-01", "금형 세트 측정", "감지"), ("F-02", "잡기 계획\n(무게 추정·접근·쥐는 힘)", "판단"), ("F-03", "판으로 다가가기", "행동")],
+     "추정 무게 초과 → 정지·알림"),
+    ("2. 잡기·체결 확인", [("F-04", "갈고리로 잡기", "행동"), ("F-05", "체결 상태 감지", "감지"), ("F-06", "체결 판정", "판단"), ("F-07", "해체 가능 표시", "행동")],
+     "체결 안 됨 → 풀고 후퇴·알림"),
+    ("3. 볼트 해체·판 분리\n(사람 작업)", [("F-08", "하중·처짐 감지", "감지"), ("F-09", "하중·진행 판단", "판단"), ("F-10", "쥐는 힘 조정", "행동")],
+     "무게 이상·처짐 초과\n→ 붙잡은 채 정지·알림"),
+    ("4. 빼내기·기울이기", [("F-11", "곧게 빼내기", "행동"), ("F-12", "빼내기 상태 감지", "감지"), ("F-13", "빼내기 판정\n(정상·비스듬·남은 볼트)", "판단"), ("F-14", "빼내기 대응\n(기울이기·재시도·멈춤)", "행동")],
+     "남은 볼트 → 힘 풀고\n붙잡은 채 정지·알림"),
+    ("5. 이동", [("F-15", "바닥 장애물 감지", "감지"), ("F-16", "자리·경로 결정", "판단"), ("F-17", "낮게 옮기기", "행동")],
+     "자리·경로 없음 → 정지·알림\n(치워지면 자동 재개)"),
+    ("6. 내려놓기·해제", [("F-18", "내려놓고 풀기", "행동"), ("F-19", "결과 감지", "감지")], None),
+    ("7. 복귀", [("F-20", "결과·다음 판 판단", "판단"), ("F-21", "복귀·종료", "행동")], "남은 판 있음 → 1단계\n없음 → 홈"),
+]
+always = [
+    ("작업자 거리", [("F-22", "거리 감지", "감지"), ("F-23", "구역 판정", "판단"), ("F-24", "감속·정지", "행동")]),
+    ("충돌", [("F-25", "접촉 힘 감지", "감지"), ("F-26", "충돌 판정", "판단"), ("F-27", "즉시 정지", "행동")]),
+    ("버튼·표시", [("F-28", "버튼 입력 감지", "감지"), ("F-29", "진행 허용 판단\n(안전 순서 잠금)", "판단"), ("F-30", "후퇴·홈", "행동"), ("F-31", "상태 표시", "행동")]),
+    ("기록", [("F-32", "결과 기록", "행동")]),
+]
 
-fig, ax = plt.subplots(figsize=(14, 12))
-ax.set_xlim(0, 100); ax.set_ylim(0, 92); ax.axis("off")
+BW, BH, GAP = 13.0, 7.0, 4.0
+X0, LBLW = 15.0, 14.0
+RH = 11.0
+fig_h_units = 10 + RH * len(steps) + 34
+fig, ax = plt.subplots(figsize=(16, fig_h_units * 0.12))
+ax.set_xlim(0, 120); ax.set_ylim(0, fig_h_units); ax.axis("off")
 
-def draw(k):
-    x, y = pos[k]; name, kind, req = F[k]
-    w = WB if k in ("F-15", "F-16", "F-17", "F-18", "F-19", "F-20") else W
-    ax.add_patch(FancyBboxPatch((x, y - H / 2), w, H, boxstyle="round,pad=0.02,rounding_size=0.8",
-                                fc=KIND[kind], ec=EDGE[kind], lw=1.5))
-    ax.text(x + w / 2, y + 1.6, f"{k}  {name}" if "\n" not in name else f"{k}\n{name}", ha="center", va="center",
-            fontsize=9.5, fontweight="bold", linespacing=1.2)
-    ax.text(x + w / 2, y - 3.1, f"{kind} · {req}", ha="center", va="center", fontsize=8.5, color="#444444")
+def box(x, y, fid, name, kind, w=BW):
+    ax.add_patch(FancyBboxPatch((x, y - BH / 2), w, BH, boxstyle="round,pad=0.02,rounding_size=0.7",
+                                fc=FC[kind], ec=EC[kind], lw=1.4))
+    ax.text(x + w / 2, y + 1.9, f"{fid}  {kind}", ha="center", va="center", fontsize=8, color=EC[kind], fontweight="bold")
+    ax.text(x + w / 2, y - 0.9, name, ha="center", va="center", fontsize=8.6, linespacing=1.15)
 
-def arr(p, q, style="-", color="#333333", rad=0.0, lw=1.3):
-    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=13, lw=lw, color=color,
-                                 linestyle=style, connectionstyle=f"arc3,rad={rad}"))
+def arrow(p, q, color="#333333", style="-"):
+    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=11, lw=1.2, color=color, linestyle=style))
 
-for k in F: draw(k)
-# 순서 화살표
-seq = [k for r in rows for k in r]
-for a, b in zip(seq, seq[1:]):
-    (xa, ya), (xb, yb) = pos[a], pos[b]
-    if ya == yb:
-        arr((xa + W, ya), (xb, yb))
-    else:   # 줄바꿈
-        my = ya - 15.2
-        ax.plot([xa + W, xa + W + 2, xa + W + 2, xb + W / 2], [ya, ya, my, my], color="#333333", lw=1.3)
-        arr((xb + W / 2, my), (xb + W / 2, yb + H / 2))
-# 남은 판이 있으면 F-01
-x14, y14 = pos["F-14"]; x1, y1 = pos["F-01"]
-ax.plot([x14 + W, x14 + W + 2, x14 + W + 2, 1.5, 1.5], [y14, y14, 18.3, 18.3, y1], color="#4B3F8F", lw=1.3)
-arr((1.5, y1), (x1, y1), color="#4B3F8F")
-ax.text(x14 + W + 3, 24, "남은 판 있음 → F-01 / 없으면 끝", fontsize=9, color="#4B3F8F", ha="left")
-
-# 실패 표시: 상자 아래 노란 꼬리표
-fails = {"F-05": "체결 안 됨 → 풀고 후퇴\n→ 정지·알림",
-         "F-07": "처짐 5mm 초과 → 정지·알림",
-         "F-09": "걸림·힘 초과 → 당기기 멈춤\n→ 정지·알림",
-         "F-11": "장애물 있음 → 정지·알림\n(없어지면 자동 재개)"}
-for k, lab in fails.items():
-    x, y = pos[k]
-    n = lab.count("\n") + 1
-    hh = 2.6 * n + 0.8
-    ty = y - H / 2 - 1.2 - hh
-    ax.add_patch(FancyBboxPatch((x + 0.5, ty), W - 1, hh, boxstyle="round,pad=0.02,rounding_size=0.5",
-                                fc="#FFF5AD", ec="#C9A400", lw=1.1, ls="--"))
-    ax.text(x + W / 2, ty + hh / 2, lab, ha="center", va="center", fontsize=8, color="#6B5600", linespacing=1.25)
-# 항상 도는 기능
-ax.add_patch(plt.Rectangle((3, 1), 95, 15, fc="none", ec="#BBBBBB", ls=":", lw=1.2))
-ax.text(4, 14.2, "늘 함께 도는 기능 (F-18은 버튼을 누를 때만)", fontsize=9.5, color="#555555")
 # 범례
-lx = 4
-for kind in KIND:
-    ax.add_patch(FancyBboxPatch((lx, 87), 3, 2.4, boxstyle="round,pad=0.02,rounding_size=0.3", fc=KIND[kind], ec=EDGE[kind]))
-    ax.text(lx + 3.8, 88.2, kind, fontsize=9, va="center"); lx += 11
-ax.plot([62, 68], [88.2, 88.2], color="#333333"); ax.text(69, 88.2, "순서", fontsize=9, va="center")
-ax.add_patch(FancyBboxPatch((76, 87), 3, 2.4, boxstyle="round,pad=0.02,rounding_size=0.3", fc="#FFF5AD", ec="#C9A400", ls="--")); ax.text(80, 88.2, "실패했을 때 대응", fontsize=9, va="center")
+y = fig_h_units - 3
+lx = 2
+for k in FC:
+    ax.add_patch(FancyBboxPatch((lx, y - 1), 3, 2, boxstyle="round,pad=0.02,rounding_size=0.3", fc=FC[k], ec=EC[k]))
+    ax.text(lx + 3.8, y, k, va="center", fontsize=9.5); lx += 11
+ax.add_patch(FancyBboxPatch((lx, y - 1), 3, 2, boxstyle="round,pad=0.02,rounding_size=0.3", fc="#FFF5AD", ec="#C9A400", ls="--"))
+ax.text(lx + 3.8, y, "실패했을 때 대응", va="center", fontsize=9.5)
+
+ytop = fig_h_units - 11
+first_pos, last_pos = [], []
+for r, (label, fs, fail) in enumerate(steps):
+    cy = ytop - r * RH
+    if r % 2 == 0:
+        ax.add_patch(plt.Rectangle((0.5, cy - RH / 2), 119, RH, fc="#F7F7FB", ec="none"))
+    ax.text(1.5, cy, label, va="center", fontsize=9.5, fontweight="bold", linespacing=1.2)
+    x = X0
+    xs = []
+    for fid, name, kind in fs:
+        box(x, cy, fid, name, kind); xs.append(x); x += BW + GAP
+    for a, b in zip(xs, xs[1:]):
+        arrow((a + BW, cy), (b, cy))
+    first_pos.append((xs[0], cy)); last_pos.append((xs[-1] + BW, cy))
+    if fail:
+        branch = label.startswith("7.")
+        fx = 88
+        n = fail.count("\n") + 1
+        hh = 2.4 * n + 1.2
+        ax.add_patch(FancyBboxPatch((fx, cy - hh / 2), 30, hh, boxstyle="round,pad=0.02,rounding_size=0.5",
+                                    fc="#F1F1F1" if branch else "#FFF5AD", ec="#888888" if branch else "#C9A400", lw=1.1, ls="-" if branch else "--"))
+        ax.text(fx + 15, cy, fail, ha="center", va="center", fontsize=8.3, color="#444444" if branch else "#6B5600", linespacing=1.25)
+# 단계 사이 연결 (왼쪽 세로선)
+for r in range(len(steps) - 1):
+    (_, y1), (x2, y2) = first_pos[r], first_pos[r + 1]
+    lx_, ly_ = last_pos[r]
+    mid = y1 - RH / 2
+    ax.plot([lx_, lx_ + 1.2, lx_ + 1.2, x2 + BW / 2], [ly_, ly_, mid, mid], color="#999999", lw=1.0)
+    arrow((x2 + BW / 2, mid), (x2 + BW / 2, y2 + BH / 2), color="#999999")
+
+# 늘 도는 기능
+yb = ytop - len(steps) * RH - 1
+ax.add_patch(plt.Rectangle((0.5, yb - 25), 119, 27, fc="none", ec="#BBBBBB", ls=":", lw=1.2))
+ax.text(1.5, yb, "늘 함께 도는 기능 (F-30은 버튼을 누를 때만)", fontsize=9.5, color="#555555", va="center")
+positions = [(2, yb - 7), (62, yb - 7), (2, yb - 18), (80, yb - 18)]
+for (label, fs), (x0, cy) in zip(always, positions):
+    ax.text(x0, cy + BH / 2 + 1.3, label, fontsize=9, fontweight="bold")
+    x = x0; xs = []
+    for fid, name, kind in fs:
+        box(x, cy, fid, name, kind, w=12.5 if label != "버튼·표시" else 13.5); xs.append(x); x += (12.5 if label != "버튼·표시" else 13.5) + 3
+    w = 12.5 if label != "버튼·표시" else 13.5
+    for a, b in zip(xs, xs[1:]):
+        arrow((a + w, cy), (b, cy))
+
 fig.savefig("/tmp/fig/functions.png", dpi=130, bbox_inches="tight", facecolor="white")
 print("ok")
