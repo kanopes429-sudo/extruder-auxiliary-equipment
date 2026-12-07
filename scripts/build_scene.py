@@ -54,7 +54,8 @@ VERSIONS = {
     ),
 }
 # v3: 로봇을 P3020 으로 (판 20kg + 집게 2.1kg = 22.1kg 가 UR20 허용 20kg 을 넘어서, 12-07)
-VERSIONS["v3"] = dict(VERSIONS["v2"], robot="p3020", plate_kg_per_cm=4.0)
+VERSIONS["v3"] = dict(VERSIONS["v2"], robot="p3020", plate_kg_per_cm=4.0,
+                      legs=(0.20, 0.20))   # 받침 다리: 앞뒤(x)로 0.20m, 통로 쪽(y)으로 0.20m 더 뻗음 (12-07, 카트 넘어짐 대책)
 
 PLATES = [("P6", 0.05), ("P5", 0.05), ("P4", 0.04), ("P3", 0.01), ("P2", 0.04), ("P1", 0.04)]  # 금형 몸체 쪽부터
 PLATE_W, PLATE_H, PLATE_Z = 0.30, 0.20, 1.50
@@ -268,6 +269,11 @@ def scene_xml(p, s, default, asset, body, actuator, tg):
         box(nm, (0.55, sg * 2.40, 0.85), (3.75, 0.45, 0.85), "0.85 0.85 0.85 1")
     box("cart", (rx, s * ry, p["cart_top"] / 2), (0.40, 0.35, p["cart_top"] / 2), "0.72 0.88 0.69 1")
     box("zone", (zx, s * zy, 0.0025), (0.45, 0.35, 0.0025), "1 0.96 0.76 1", 'contype="0" conaffinity="0"')
+    if p.get("legs"):
+        # 받침 다리: 카트를 세운 뒤 내림. 라인 쪽은 냉각수조에 막혀 카트 가장자리 그대로, 통로 쪽과 앞뒤로만 뻗음
+        dx, dy = p["legs"]
+        for k, (sx_, yy) in enumerate(((-1, ry - 0.30), (1, ry - 0.30), (-1, ry + 0.35 + dy), (1, ry + 0.35 + dy))):
+            box(f"leg_{k + 1}", (rx + sx_ * (0.40 + dx), s * yy, 0.015), (0.04, 0.04, 0.015), "0.4 0.4 0.4 1")
     if p["place"] == "rack":
         # 칸마다 판 밑면을 받치는 낮은 받침 (판 폭 가운데 20cm 만. 집게 턱·팔은 그 바깥으로 내려감)
         for nm, sx, sy in slots(p, s):

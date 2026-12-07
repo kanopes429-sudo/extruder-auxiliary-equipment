@@ -191,6 +191,10 @@
     <geom name="neighbor_A" type="box" pos="0.5500 -2.4000 0.8500" size="3.7500 0.4500 0.8500" rgba="0.85 0.85 0.85 1" />
     <geom name="cart" type="box" pos="0.2000 -0.8500 0.3000" size="0.4000 0.3500 0.3000" rgba="0.72 0.88 0.69 1" />
     <geom name="zone" type="box" pos="1.1000 -0.8500 0.0025" size="0.4500 0.3500 0.0025" rgba="1 0.96 0.76 1" contype="0" conaffinity="0"/>
+    <geom name="leg_1" type="box" pos="-0.4000 -0.5500 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
+    <geom name="leg_2" type="box" pos="0.8000 -0.5500 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
+    <geom name="leg_3" type="box" pos="-0.4000 -1.4000 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
+    <geom name="leg_4" type="box" pos="0.8000 -1.4000 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
     <geom name="rack_D1" type="box" pos="0.7375 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
     <geom name="rack_D2" type="box" pos="0.9625 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
     <geom name="rack_D3" type="box" pos="1.1875 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />

@@ -24,7 +24,11 @@
   "rack_h": 0.025,
   "stand_h": 0.15,
   "bolts": true,
-  "plate_kg_per_cm": 4.0
+  "plate_kg_per_cm": 4.0,
+  "legs": [
+   0.2,
+   0.2
+  ]
  },
  "path": {
   "pre": [
