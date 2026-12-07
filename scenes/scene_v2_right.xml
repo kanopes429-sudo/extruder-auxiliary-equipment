@@ -1,0 +1,282 @@
+<mujoco model="die_change_right">
+  <!-- scripts/build_scene.py 가 만든 파일. 직접 고치지 말고 스크립트의 치수 표를 고친다. -->
+  <compiler angle="radian" meshdir="../models/ur20/assets" autolimits="true"/>
+  <option integrator="implicitfast"/>
+  <default>
+    <default class="ur20">
+      <joint axis="0 1 0" range="-6.28319 6.28319" armature="0.3"/>
+      <general biastype="affine" ctrlrange="-6.2831 6.2831" gainprm="15000" biasprm="0 -15000 -1500"/>
+      <geom type="capsule" group="0" density="0"/>
+      <default class="big">
+        <joint damping="30"/>
+        <general forcerange="-900 900"/>
+      </default>
+      <default class="elbow">
+        <joint damping="15" range="-3.1415 3.1415"/>
+        <general forcerange="-350 350" ctrlrange="-3.1415 3.1415"/>
+      </default>
+      <default class="wrist">
+        <joint damping="5"/>
+        <general forcerange="-120 120"/>
+      </default>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4"/>
+    </default>
+  </default>
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.25 0.25 0.25" specular="0 0 0"/>
+    <global azimuth="210" elevation="-25"/>
+  </visual>
+  <asset>
+    <material name="ur20_blue" rgba="0.49 0.678 0.8 1" specular="0.5" shininess="0.25"/>
+    <material name="ur20_gray" rgba="0.82 0.82 0.82 1" specular="0.5" shininess="0.25"/>
+    <material name="ur20_dark" rgba="0.2 0.2 0.2 1" specular="0.5" shininess="0.25"/>
+  
+    <texture type="2d" name="grid" builtin="checker" mark="edge" rgb1="0.92 0.92 0.92" rgb2="0.85 0.85 0.85" markrgb="0.7 0.7 0.7" width="300" height="300"/>
+    <material name="grid" texture="grid" texuniform="true" texrepeat="2 2"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 4" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="grid"/>
+    <camera name="overview" pos="2.40 -2.60 2.6" xyaxes="0.71 0.71 0 -0.33 0.33 0.89"/>
+    <geom name="extruder" type="box" pos="-1.7000 0.0000 0.6000" size="1.5000 0.4500 0.6000" rgba="0.75 0.75 0.75 1" />
+    <geom name="barrel" type="cylinder" fromto="-3.0 0 1.5 -0.2 0 1.5" size="0.20" rgba="0.6 0.6 0.6 1"/>
+    <geom name="die" type="box" pos="-0.1000 0.0000 1.5000" size="0.1000 0.2000 0.2000" rgba="0.45 0.45 0.45 1" />
+    <geom name="P6" type="box" pos="0.0250 0.0000 1.5000" size="0.0245 0.1500 0.1000" rgba="0.91 0.64 0.24 1" />
+    <geom name="P5" type="box" pos="0.0750 0.0000 1.5000" size="0.0245 0.1500 0.1000" rgba="0.91 0.64 0.24 1" />
+    <geom name="P4" type="box" pos="0.1200 0.0000 1.5000" size="0.0195 0.1500 0.1000" rgba="0.91 0.64 0.24 1" />
+    <geom name="P3" type="box" pos="0.1450 0.0000 1.5000" size="0.0045 0.1500 0.1000" rgba="0.91 0.64 0.24 1" />
+    <geom name="P2" type="box" pos="0.1700 0.0000 1.5000" size="0.0195 0.1500 0.1000" rgba="0.91 0.64 0.24 1" />
+    <geom name="P1" type="box" pos="0.2100 0.0000 1.5000" size="0.0195 0.1500 0.1000" rgba="0.91 0.64 0.24 1" />
+    <geom name="P6_hole" type="box" pos="0.0506 0 1.5" size="0.0005 0.05 0.03" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt0" type="cylinder" fromto="0.0490 -0.1200 1.4300 0.0520 -0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_0" type="cylinder" fromto="0.0510 -0.1200 1.4300 0.1800 -0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt1" type="cylinder" fromto="0.0490 0.1200 1.4300 0.0520 0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_1" type="cylinder" fromto="0.0510 0.1200 1.4300 0.1800 0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt2" type="cylinder" fromto="0.0490 -0.1200 1.5700 0.0520 -0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_2" type="cylinder" fromto="0.0510 -0.1200 1.5700 0.1800 -0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt3" type="cylinder" fromto="0.0490 0.1200 1.5700 0.0520 0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_3" type="cylinder" fromto="0.0510 0.1200 1.5700 0.1800 0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt4" type="cylinder" fromto="0.0490 0.0000 1.4150 0.0520 0.0000 1.4150" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_4" type="cylinder" fromto="0.0510 0.0000 1.4150 0.1800 0.0000 1.4150" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt5" type="cylinder" fromto="0.0490 0.0000 1.5850 0.0520 0.0000 1.5850" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_5" type="cylinder" fromto="0.0510 0.0000 1.5850 0.1800 0.0000 1.5850" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt6" type="cylinder" fromto="0.0490 -0.1350 1.5000 0.0520 -0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_6" type="cylinder" fromto="0.0510 -0.1350 1.5000 0.1800 -0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt7" type="cylinder" fromto="0.0490 0.1350 1.5000 0.0520 0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_7" type="cylinder" fromto="0.0510 0.1350 1.5000 0.1800 0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt8" type="cylinder" fromto="0.0490 -0.0750 1.5000 0.0520 -0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_8" type="cylinder" fromto="0.0510 -0.0750 1.5000 0.1800 -0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P6_bolt9" type="cylinder" fromto="0.0490 0.0750 1.5000 0.0520 0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P6_9" type="cylinder" fromto="0.0510 0.0750 1.5000 0.1800 0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="zone_worker_P6" type="box" pos="0.2300 0.3000 1.475" size="0.1500 0.3000 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>
+    <geom name="P5_hole" type="box" pos="0.1006 0 1.5" size="0.0005 0.05 0.03" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt0" type="cylinder" fromto="0.0990 -0.1200 1.4300 0.1020 -0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_0" type="cylinder" fromto="0.1010 -0.1200 1.4300 0.2300 -0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt1" type="cylinder" fromto="0.0990 0.1200 1.4300 0.1020 0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_1" type="cylinder" fromto="0.1010 0.1200 1.4300 0.2300 0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt2" type="cylinder" fromto="0.0990 -0.1200 1.5700 0.1020 -0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_2" type="cylinder" fromto="0.1010 -0.1200 1.5700 0.2300 -0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt3" type="cylinder" fromto="0.0990 0.1200 1.5700 0.1020 0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_3" type="cylinder" fromto="0.1010 0.1200 1.5700 0.2300 0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt4" type="cylinder" fromto="0.0990 0.0000 1.4150 0.1020 0.0000 1.4150" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_4" type="cylinder" fromto="0.1010 0.0000 1.4150 0.2300 0.0000 1.4150" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt5" type="cylinder" fromto="0.0990 0.0000 1.5850 0.1020 0.0000 1.5850" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_5" type="cylinder" fromto="0.1010 0.0000 1.5850 0.2300 0.0000 1.5850" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt6" type="cylinder" fromto="0.0990 -0.1350 1.5000 0.1020 -0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_6" type="cylinder" fromto="0.1010 -0.1350 1.5000 0.2300 -0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt7" type="cylinder" fromto="0.0990 0.1350 1.5000 0.1020 0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_7" type="cylinder" fromto="0.1010 0.1350 1.5000 0.2300 0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt8" type="cylinder" fromto="0.0990 -0.0750 1.5000 0.1020 -0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_8" type="cylinder" fromto="0.1010 -0.0750 1.5000 0.2300 -0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P5_bolt9" type="cylinder" fromto="0.0990 0.0750 1.5000 0.1020 0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P5_9" type="cylinder" fromto="0.1010 0.0750 1.5000 0.2300 0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="zone_worker_P5" type="box" pos="0.2800 0.3000 1.475" size="0.1500 0.3000 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>
+    <geom name="P4_hole" type="box" pos="0.1406 0 1.5" size="0.0005 0.05 0.03" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt0" type="cylinder" fromto="0.1390 -0.1200 1.4300 0.1420 -0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_0" type="cylinder" fromto="0.1410 -0.1200 1.4300 0.2700 -0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt1" type="cylinder" fromto="0.1390 0.1200 1.4300 0.1420 0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_1" type="cylinder" fromto="0.1410 0.1200 1.4300 0.2700 0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt2" type="cylinder" fromto="0.1390 -0.1200 1.5700 0.1420 -0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_2" type="cylinder" fromto="0.1410 -0.1200 1.5700 0.2700 -0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt3" type="cylinder" fromto="0.1390 0.1200 1.5700 0.1420 0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_3" type="cylinder" fromto="0.1410 0.1200 1.5700 0.2700 0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt4" type="cylinder" fromto="0.1390 0.0000 1.4150 0.1420 0.0000 1.4150" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_4" type="cylinder" fromto="0.1410 0.0000 1.4150 0.2700 0.0000 1.4150" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt5" type="cylinder" fromto="0.1390 0.0000 1.5850 0.1420 0.0000 1.5850" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_5" type="cylinder" fromto="0.1410 0.0000 1.5850 0.2700 0.0000 1.5850" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt6" type="cylinder" fromto="0.1390 -0.1350 1.5000 0.1420 -0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_6" type="cylinder" fromto="0.1410 -0.1350 1.5000 0.2700 -0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt7" type="cylinder" fromto="0.1390 0.1350 1.5000 0.1420 0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_7" type="cylinder" fromto="0.1410 0.1350 1.5000 0.2700 0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt8" type="cylinder" fromto="0.1390 -0.0750 1.5000 0.1420 -0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_8" type="cylinder" fromto="0.1410 -0.0750 1.5000 0.2700 -0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P4_bolt9" type="cylinder" fromto="0.1390 0.0750 1.5000 0.1420 0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P4_9" type="cylinder" fromto="0.1410 0.0750 1.5000 0.2700 0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="zone_worker_P4" type="box" pos="0.3200 0.3000 1.475" size="0.1500 0.3000 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>
+    <geom name="P3_hole" type="box" pos="0.1506 0 1.5" size="0.0005 0.05 0.03" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt0" type="cylinder" fromto="0.1490 -0.1200 1.4300 0.1520 -0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_0" type="cylinder" fromto="0.1510 -0.1200 1.4300 0.2800 -0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt1" type="cylinder" fromto="0.1490 0.1200 1.4300 0.1520 0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_1" type="cylinder" fromto="0.1510 0.1200 1.4300 0.2800 0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt2" type="cylinder" fromto="0.1490 -0.1200 1.5700 0.1520 -0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_2" type="cylinder" fromto="0.1510 -0.1200 1.5700 0.2800 -0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt3" type="cylinder" fromto="0.1490 0.1200 1.5700 0.1520 0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_3" type="cylinder" fromto="0.1510 0.1200 1.5700 0.2800 0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt4" type="cylinder" fromto="0.1490 0.0000 1.4150 0.1520 0.0000 1.4150" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_4" type="cylinder" fromto="0.1510 0.0000 1.4150 0.2800 0.0000 1.4150" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt5" type="cylinder" fromto="0.1490 0.0000 1.5850 0.1520 0.0000 1.5850" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_5" type="cylinder" fromto="0.1510 0.0000 1.5850 0.2800 0.0000 1.5850" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt6" type="cylinder" fromto="0.1490 -0.1350 1.5000 0.1520 -0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_6" type="cylinder" fromto="0.1510 -0.1350 1.5000 0.2800 -0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt7" type="cylinder" fromto="0.1490 0.1350 1.5000 0.1520 0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_7" type="cylinder" fromto="0.1510 0.1350 1.5000 0.2800 0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt8" type="cylinder" fromto="0.1490 -0.0750 1.5000 0.1520 -0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_8" type="cylinder" fromto="0.1510 -0.0750 1.5000 0.2800 -0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P3_bolt9" type="cylinder" fromto="0.1490 0.0750 1.5000 0.1520 0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P3_9" type="cylinder" fromto="0.1510 0.0750 1.5000 0.2800 0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="zone_worker_P3" type="box" pos="0.3300 0.3000 1.475" size="0.1500 0.3000 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>
+    <geom name="P2_hole" type="box" pos="0.1906 0 1.5" size="0.0005 0.05 0.03" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt0" type="cylinder" fromto="0.1890 -0.1200 1.4300 0.1920 -0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_0" type="cylinder" fromto="0.1910 -0.1200 1.4300 0.3200 -0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt1" type="cylinder" fromto="0.1890 0.1200 1.4300 0.1920 0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_1" type="cylinder" fromto="0.1910 0.1200 1.4300 0.3200 0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt2" type="cylinder" fromto="0.1890 -0.1200 1.5700 0.1920 -0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_2" type="cylinder" fromto="0.1910 -0.1200 1.5700 0.3200 -0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt3" type="cylinder" fromto="0.1890 0.1200 1.5700 0.1920 0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_3" type="cylinder" fromto="0.1910 0.1200 1.5700 0.3200 0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt4" type="cylinder" fromto="0.1890 0.0000 1.4150 0.1920 0.0000 1.4150" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_4" type="cylinder" fromto="0.1910 0.0000 1.4150 0.3200 0.0000 1.4150" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt5" type="cylinder" fromto="0.1890 0.0000 1.5850 0.1920 0.0000 1.5850" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_5" type="cylinder" fromto="0.1910 0.0000 1.5850 0.3200 0.0000 1.5850" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt6" type="cylinder" fromto="0.1890 -0.1350 1.5000 0.1920 -0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_6" type="cylinder" fromto="0.1910 -0.1350 1.5000 0.3200 -0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt7" type="cylinder" fromto="0.1890 0.1350 1.5000 0.1920 0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_7" type="cylinder" fromto="0.1910 0.1350 1.5000 0.3200 0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt8" type="cylinder" fromto="0.1890 -0.0750 1.5000 0.1920 -0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_8" type="cylinder" fromto="0.1910 -0.0750 1.5000 0.3200 -0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P2_bolt9" type="cylinder" fromto="0.1890 0.0750 1.5000 0.1920 0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P2_9" type="cylinder" fromto="0.1910 0.0750 1.5000 0.3200 0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="zone_worker_P2" type="box" pos="0.3700 0.3000 1.475" size="0.1500 0.3000 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>
+    <geom name="P1_hole" type="box" pos="0.2306 0 1.5" size="0.0005 0.05 0.03" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt0" type="cylinder" fromto="0.2290 -0.1200 1.4300 0.2320 -0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_0" type="cylinder" fromto="0.2310 -0.1200 1.4300 0.4300 -0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt1" type="cylinder" fromto="0.2290 0.1200 1.4300 0.2320 0.1200 1.4300" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_1" type="cylinder" fromto="0.2310 0.1200 1.4300 0.4300 0.1200 1.4300" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt2" type="cylinder" fromto="0.2290 -0.1200 1.5700 0.2320 -0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_2" type="cylinder" fromto="0.2310 -0.1200 1.5700 0.4300 -0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt3" type="cylinder" fromto="0.2290 0.1200 1.5700 0.2320 0.1200 1.5700" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_3" type="cylinder" fromto="0.2310 0.1200 1.5700 0.4300 0.1200 1.5700" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt4" type="cylinder" fromto="0.2290 0.0000 1.4150 0.2320 0.0000 1.4150" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_4" type="cylinder" fromto="0.2310 0.0000 1.4150 0.3600 0.0000 1.4150" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt5" type="cylinder" fromto="0.2290 0.0000 1.5850 0.2320 0.0000 1.5850" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_5" type="cylinder" fromto="0.2310 0.0000 1.5850 0.3600 0.0000 1.5850" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt6" type="cylinder" fromto="0.2290 -0.1350 1.5000 0.2320 -0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_6" type="cylinder" fromto="0.2310 -0.1350 1.5000 0.3600 -0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt7" type="cylinder" fromto="0.2290 0.1350 1.5000 0.2320 0.1350 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_7" type="cylinder" fromto="0.2310 0.1350 1.5000 0.3600 0.1350 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt8" type="cylinder" fromto="0.2290 -0.0750 1.5000 0.2320 -0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_8" type="cylinder" fromto="0.2310 -0.0750 1.5000 0.3600 -0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="P1_bolt9" type="cylinder" fromto="0.2290 0.0750 1.5000 0.2320 0.0750 1.5000" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>
+    <geom name="zone_P1_9" type="cylinder" fromto="0.2310 0.0750 1.5000 0.3600 0.0750 1.5000" size="0.015" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>
+    <geom name="zone_worker_P1" type="box" pos="0.4100 0.3000 1.475" size="0.1500 0.3000 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>
+    <geom name="downstream" type="box" pos="2.5800 0.0000 0.8000" size="2.0000 0.4000 0.8000" rgba="0.81 0.89 0.95 1" />
+    <geom name="neighbor_B" type="box" pos="0.5500 2.4000 0.8500" size="3.7500 0.4500 0.8500" rgba="0.85 0.85 0.85 1" />
+    <geom name="neighbor_A" type="box" pos="0.5500 -2.4000 0.8500" size="3.7500 0.4500 0.8500" rgba="0.85 0.85 0.85 1" />
+    <geom name="cart" type="box" pos="0.2000 -0.8500 0.3000" size="0.4000 0.3500 0.3000" rgba="0.72 0.88 0.69 1" />
+    <geom name="zone" type="box" pos="1.1000 -0.8500 0.0025" size="0.4500 0.3500 0.0025" rgba="1 0.96 0.76 1" contype="0" conaffinity="0"/>
+    <geom name="rack_D1" type="box" pos="0.7375 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D2" type="box" pos="0.9625 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D3" type="box" pos="1.1875 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D4" type="box" pos="1.4125 -1.0250 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D5" type="box" pos="0.7375 -0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D6" type="box" pos="0.9625 -0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D7" type="box" pos="1.1875 -0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="rack_D8" type="box" pos="1.4125 -0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
+    <geom name="worker" type="box" pos="-0.6000 1.2000 0.8500" size="0.1500 0.2000 0.8500" rgba="1 0.85 0.76 0.6" contype="0" conaffinity="0"/>
+    <site name="T0" pos="0.2300 0.0000 1.5000" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T1" pos="0.2450 0.0000 1.5000" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T2" pos="0.3500 0.0000 1.5000" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T3" pos="0.0500 0.0000 1.5000" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T4" pos="0.0650 0.0000 1.5000" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T5" pos="0.1700 0.0000 1.5000" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T6" pos="0.7625 -1.0250 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T7" pos="0.9875 -1.0250 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T8" pos="1.2125 -1.0250 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T9" pos="1.4375 -1.0250 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T10" pos="0.7625 -0.6750 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T11" pos="0.9875 -0.6750 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T12" pos="1.2125 -0.6750 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <site name="T13" pos="1.4375 -0.6750 0.1310" size="0.015" rgba="1 0.85 0 1"/>
+    <body name="robot_mount" pos="0.2000 -0.8500 0.6000">
+    <body name="base" quat="0 0 0 -1" childclass="ur20">
+      <inertial mass="3.1" pos="0 0 0.05" diaginertia="0.01421 0.01421 0.02326"/>
+      <geom name="ur20_base" type="cylinder" size="0.1225 0.05" pos="0 0 0.05" material="ur20_dark" contype="0" conaffinity="0"/>
+      <body name="shoulder_link" pos="0 0 0.2363">
+        <inertial pos="0 0 0" mass="16.343" diaginertia="0.07572 0.07572 0.08172"/>
+        <joint name="shoulder_pan_joint" class="big" axis="0 0 1"/>
+        <geom size="0.0901 0.0578" pos="0 0 -0.0231" material="ur20_blue"/>
+        <body name="upper_arm_link" pos="0 0.2033 0" quat="1 0 1 0">
+          <inertial pos="0 0 0.431" mass="29.632" diaginertia="1.88835 1.88835 0.10705"/>
+          <joint name="shoulder_lift_joint" class="big"/>
+          <geom pos="0 -0.0578 0" quat="1 1 0 0" size="0.0901 0.0924" material="ur20_blue"/>
+          <geom size="0.0693 0.4219" pos="0 0 0.4219" material="ur20_gray"/>
+          <body name="forearm_link" pos="0 -0.1583 0.862">
+            <inertial pos="0 0 0.3644" mass="7.879" diaginertia="0.35574 0.35574 0.01418"/>
+            <joint name="elbow_joint" class="elbow"/>
+            <geom pos="0 0.0924 0" quat="1 1 0 0" size="0.067 0.0751" material="ur20_blue"/>
+            <geom size="0.0497 0.3573" pos="0 0 0.3701" material="ur20_gray"/>
+            <body name="wrist_1_link" pos="0 0 0.7287" quat="1 0 1 0">
+              <inertial pos="0 0.1559 0" mass="3.054" diaginertia="0.00974 0.00974 0.00645"/>
+              <joint name="wrist_1_joint" class="wrist"/>
+              <geom pos="0 0.0693 0" quat="1 1 0 0" size="0.0578 0.0809" material="ur20_blue"/>
+              <body name="wrist_2_link" pos="0 0.1559 0">
+                <inertial pos="0 0 0.1593" mass="3.126" diaginertia="0.00997 0.00997 0.00660"/>
+                <joint name="wrist_2_joint" axis="0 0 1" class="wrist"/>
+                <geom size="0.0531 0.0863" pos="0 0 0.0664" material="ur20_blue"/>
+                <geom pos="0 0.0323 0.1593" quat="1 1 0 0" size="0.0531 0.0497" material="ur20_blue"/>
+                <body name="wrist_3_link" pos="0 0 0.1593">
+                  <inertial pos="0 0.1243 0" mass="0.846" diaginertia="0.00071 0.00071 0.00106"/>
+                  <joint name="wrist_3_joint" class="wrist"/>
+                  <geom type="cylinder" pos="0 0.1343 0" quat="1 1 0 0" size="0.0531 0.02" material="ur20_gray"/>
+                  <site name="attachment_site" pos="0 0.1543 0" quat="-1 1 0 0"/>
+                  <body name="gripper" pos="0 0.1543 0" quat="-1 1 0 0">
+                    <geom name="post" type="box" size="0.02 0.02 0.0500" pos="0 0 0.0500" rgba="0.55 0.55 0.55 1" mass="0.4"/>
+                    <geom name="beam" type="box" size="0.02 0.1710 0.0100" pos="0 0 0.1100" rgba="0.55 0.55 0.55 1" mass="0.6"/>
+                    <geom name="arm_near" type="box" size="0.0145 0.0075 0.1305" pos="-0.0100 -0.1635 0.2305" rgba="0.35 0.35 0.35 1" mass="0.35"/>
+                    <geom name="arm_far" type="box" size="0.0145 0.0075 0.1305" pos="-0.0100 0.1635 0.2305" rgba="0.35 0.35 0.35 1" mass="0.35"/>
+                    <geom name="lip_near" type="box" size="0.0145 0.0168 0.005" pos="-0.0100 -0.1468 0.3560" rgba="0.35 0.35 0.35 1" mass="0.1"/>
+                    <geom name="lip_far" type="box" size="0.0145 0.0168 0.005" pos="-0.0100 0.1468 0.3560" rgba="0.35 0.35 0.35 1" mass="0.1"/>
+                    <site name="tip" pos="0 0 0.2500" size="0.012" rgba="1 0 1 1"/>
+                    <!-- 들고 있는 판(held): 평소엔 투명·충돌 없음. 집게 좌표 y = 판 폭, z = 판 높이 -->
+                    <geom name="held" type="box" size="0.025 0.1500 0.1000" pos="0.0255 0 0.2500" rgba="0.91 0.64 0.24 0" contype="0" conaffinity="0" mass="0.001"/>
+                    <body name="hook_near" pos="0 -0.1540 0.2500">
+                      <joint name="hook_near" type="slide" axis="0 1 0" range="0 0.004" damping="20"/>
+                      <geom name="hook_near_pad" type="box" size="0.0022 0.002 0.06" pos="0.0027 0 0" rgba="0.8 0.2 0.2 1" mass="0.1"/>
+                    </body>
+                    <body name="hook_far" pos="0 0.1540 0.2500">
+                      <joint name="hook_far" type="slide" axis="0 1 0" range="-0.004 0" damping="20"/>
+                      <geom name="hook_far_pad" type="box" size="0.0022 0.002 0.06" pos="0.0027 0 0" rgba="0.8 0.2 0.2 1" mass="0.1"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  
+    </body>
+  </worldbody>
+  <actuator>
+    <general class="big" name="shoulder_pan" joint="shoulder_pan_joint"/>
+    <general class="big" name="shoulder_lift" joint="shoulder_lift_joint"/>
+    <general class="elbow" name="elbow" joint="elbow_joint"/>
+    <general class="wrist" name="wrist_1" joint="wrist_1_joint"/>
+    <general class="wrist" name="wrist_2" joint="wrist_2_joint"/>
+    <general class="wrist" name="wrist_3" joint="wrist_3_joint"/>
+  
+    <position name="hook_near" joint="hook_near" kp="500" ctrlrange="0 0.004"/>
+    <position name="hook_far" joint="hook_far" kp="500" ctrlrange="-0.004 0"/>
+  </actuator>
+</mujoco>

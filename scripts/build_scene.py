@@ -1,0 +1,333 @@
+"""기구 확인용 장면 파일 만들기.
+
+docs/mechanism.md 치수 표의 값으로 scenes/scene_<버전>_<통로>.xml 과
+scenes/targets_<버전>_<통로>.json 을 만든다.
+MuJoCo 없이 파이썬 표준 라이브러리만으로 돈다.
+
+    uv run python scripts/build_scene.py            # 모든 버전·통로
+    uv run python scripts/build_scene.py --version v2
+
+버전
+    v1: UR10e + L자 갈고리 집게(연결부 0.55m), 틈 0.10m, 옆에서 미끄러져 접근, 판을 눕혀 바닥에 놓기
+    v2: UR20 근사 모델 + ㄷ자 틀 집게(B안), 틈 0.35m, 앞에서 접근, 볼트·볼트 공간·작업자 영역 추가
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "scenes"
+
+# ---- 치수 표 (docs/mechanism.md 와 같게 유지) ----
+VERSIONS = {
+    "v1": dict(
+        robot="ur10e",
+        gripper="L",
+        cart_top=0.60,          # 카트 윗면(로봇 받침) 높이 m
+        robot_xy=(0.20, 0.85),  # 로봇 위치 x, |y| m (오른쪽 통로는 y 음수)
+        bar_len=0.55,           # 집게 연결부: 손목 끝 → 받침판 중심 m
+        hook_depth=0.035,       # 갈고리 팔이 판 두께 방향으로 들어가는 길이 m
+        zone_center=(1.10, 0.85),  # 통로 바닥 내려놓기 구역 중심 x, |y|
+        gap=0.10,               # 금형 앞 틈 m
+        place="floor",          # 판을 눕혀 바닥에
+        bolts=False,
+    ),
+    "v2": dict(
+        robot="ur20",
+        gripper="B",
+        cart_top=0.60,
+        robot_xy=(0.20, 0.85),
+        post_len=0.10,          # ㄷ자 틀: 손목 끝 → 위 가로대 세로 기둥 m
+        top_gap=0.03,           # 위 가로대와 판 윗면 사이 m
+        arm_depth=0.0045,       # 좌우 팔·밑면 턱이 판 앞면 뒤로 들어가는 깊이 m (P3 1cm 를 잡아도 뒤 판과 5mm 이상)
+        arm_front=0.025,        # 좌우 팔·밑면 턱이 판 앞면 앞(틈 쪽)으로 나오는 길이 m (당길 때 휘지 않게)
+        arm_w=0.015,            # 좌우 팔 폭 m
+        lip=0.02,               # 밑면 턱이 판 아래로 들어가는 길이 m
+        zone_center=(1.10, 0.85),
+        gap=0.35,               # 금형 앞 틈 m (현장 30~40cm, 넓히면 50~60cm)
+        place="rack",           # 판을 세워 거치대에 (rack) / 받침대 위에 눕혀 (stand)
+        rack_h=0.025,           # 거치대 받침 높이 m (집게 팔 아래끝이 바닥에 닿지 않게)
+        stand_h=0.15,           # place="stand" 일 때 받침대 높이 m
+        bolts=True,
+    ),
+}
+
+PLATES = [("P6", 0.05), ("P5", 0.05), ("P4", 0.04), ("P3", 0.01), ("P2", 0.04), ("P1", 0.04)]  # 금형 몸체 쪽부터
+PLATE_W, PLATE_H, PLATE_Z = 0.30, 0.20, 1.50
+STACK = sum(t for _, t in PLATES)        # 0.23
+HOLE = (0.05, 0.03)                      # 유로 구멍 반폭, 반높이 m (표시용)
+# 볼트 위치 (판 앞면 기준 y, z 오프셋 m). 귀퉁이 4 · 가장자리 4 · 유로 둘레 2
+BOLTS = [(-0.12, -0.07), (0.12, -0.07), (-0.12, 0.07), (0.12, 0.07),
+         (0, -0.085), (0, 0.085), (-0.135, 0), (0.135, 0),
+         (-0.075, 0), (0.075, 0)]
+LONG_BOLT, SHORT_BOLT = 0.15, 0.08       # 긴 볼트(P1 귀퉁이), 짧은 볼트 길이 m
+ZONE_R, ZONE_EXTRA = 0.015, 0.05         # 볼트 공간 반지름, 볼트 길이에 더하는 여유 m
+
+
+def fronts():
+    out, x = {}, 0.0
+    for name, th in PLATES:
+        x += th
+        out[name] = x
+    return out
+
+
+def ur_parts(robot):
+    """models/<robot>/<robot>.xml 에서 default, asset, 몸통(body), actuator 부분을 꺼낸다."""
+    s = (ROOT / "models" / robot / f"{robot}.xml").read_text(encoding="utf-8")
+    default = re.search(r"(<default>.*</default>)\s*<asset>", s, re.S).group(1)
+    asset = re.search(r"<asset>(.*?)</asset>", s, re.S).group(1)
+    body = re.search(r"<worldbody>(.*?)</worldbody>", s, re.S).group(1)
+    actuator = re.search(r"<actuator>(.*?)</actuator>", s, re.S).group(1)
+    return default, asset, body, actuator
+
+
+# ---------------------------------------------------------------- 집게
+def gripper_L(p, pos, quat):
+    """v1: 상하 대칭 갈고리 집게. 국소 좌표: x = 판 쪽(누르는 방향), y = 판 높이 방향, z = 연결부 방향."""
+    L, d = p["bar_len"], p["hook_depth"]
+    half_w = PLATE_W / 2
+    arms = []
+    for name, sgn in (("hook_near", -1), ("hook_far", 1)):
+        zc = L + sgn * (half_w + 0.005)
+        rng = "-0.05 0" if sgn < 0 else "0 0.05"
+        tip_dz = -sgn * 0.0175
+        arms.append(f'''
+        <body name="{name}" pos="0 0 {zc:.4f}">
+          <joint name="{name}" type="slide" axis="0 0 1" range="{rng}" damping="20"/>
+          <geom name="{name}_arm" type="box" size="{d/2:.4f} 0.105 0.005" pos="{d/2:.4f} 0 0" rgba="0.35 0.35 0.35 1"/>
+          <geom name="{name}_hook_lo" type="box" size="{d/2:.4f} 0.005 0.0175" pos="{d/2:.4f} -0.105 {tip_dz:.4f}" rgba="0.8 0.2 0.2 1"/>
+          <geom name="{name}_hook_hi" type="box" size="{d/2:.4f} 0.005 0.0175" pos="{d/2:.4f} 0.105 {tip_dz:.4f}" rgba="0.8 0.2 0.2 1"/>
+        </body>''')
+    return f'''
+                  <body name="gripper" pos="{pos}" quat="{quat}">
+                    <geom name="bar" type="box" size="0.015 0.015 {(L - half_w)/2:.4f}" pos="-0.025 0 {(L - half_w)/2:.4f}" rgba="0.55 0.55 0.55 1" mass="1.5"/>
+                    <geom name="backplate" type="box" size="0.005 0.09 {half_w:.4f}" pos="-0.005 0 {L:.4f}" rgba="0.3 0.3 0.3 1" mass="1.0"/>
+                    <site name="tip" pos="0 0 {L:.4f}" size="0.012" rgba="1 0 1 1"/>
+                    <!-- 들고 있는 판(held): 평소엔 투명·충돌 없음. 집게 좌표 y = 판 높이, z = 판 폭 -->
+                    <geom name="held" type="box" size="0.025 {PLATE_H/2:.4f} {half_w:.4f}" pos="0.0255 0 {L:.4f}" rgba="0.91 0.64 0.24 0" contype="0" conaffinity="0" mass="0.001"/>{"".join(arms)}
+                  </body>'''
+
+
+def gripper_B(p, pos, quat):
+    """v2: ㄷ자 틀 집게. 판을 위·좌우·아래 가장자리에서 감싸고, 앞면·뒷면·유로에는 닿지 않는다.
+    국소 좌표: x = 판 쪽(금형 쪽, 판 두께 방향), y = 판 폭 방향, z = 손목에서 멀어지는 방향(쓸 때 아래).
+    기준점 tip = 판 앞면 가운데. 손목은 tip 바로 위 H 만큼."""
+    hw, hh = PLATE_W / 2, PLATE_H / 2
+    post, gap_top, dep, lip = p["post_len"], p["top_gap"], p["arm_depth"], p["lip"]
+    beam_t = 0.02
+    H = post + beam_t + gap_top + hh                     # 손목 끝 → 판 가운데
+    z_bot = H + hh                                       # 판 밑면 (집게 좌표 z)
+    front, aw = p.get("arm_front", 0.0), p.get("arm_w", 0.012)
+    xa, xh = (0.0005 + dep - front) / 2, (dep - 0.0005 + front) / 2   # 팔·턱: 판 앞면 앞 front ~ 뒤 dep
+    pxa, pxh = 0.0005 + dep / 2, dep / 2                 # 패드: 판 옆면만 누르므로 앞면 뒤쪽만
+    arm_y = hw + 0.006 + aw / 2                          # 좌우 팔 중심 (판 옆면에서 6mm 띄움)
+    arm_z0, arm_z1 = post, z_bot + 0.011                 # 팔 위끝(가로대) ~ 아래끝(턱 아래)
+    lip_z = z_bot + 0.001 + 0.005                        # 턱: 판 밑면에서 1mm 아래, 두께 10mm
+    lip_half = (arm_y - hw + lip) / 2                    # 턱: 팔 안쪽 면 ~ 판 안쪽 2cm
+    lip_y = hw - lip + lip_half
+    pads = []
+    for name, sg, rng in (("hook_near", -1, "0 0.004"), ("hook_far", 1, "-0.004 0")):
+        pads.append(f'''
+                    <body name="{name}" pos="0 {sg * (hw + 0.004):.4f} {H:.4f}">
+                      <joint name="{name}" type="slide" axis="0 1 0" range="{rng}" damping="20"/>
+                      <geom name="{name}_pad" type="box" size="{pxh:.4f} 0.002 0.06" pos="{pxa:.4f} 0 0" rgba="0.8 0.2 0.2 1" mass="0.1"/>
+                    </body>''')
+    return f'''
+                  <body name="gripper" pos="{pos}" quat="{quat}">
+                    <geom name="post" type="box" size="0.02 0.02 {post / 2:.4f}" pos="0 0 {post / 2:.4f}" rgba="0.55 0.55 0.55 1" mass="0.4"/>
+                    <geom name="beam" type="box" size="0.02 {arm_y + aw / 2:.4f} {beam_t / 2:.4f}" pos="0 0 {post + beam_t / 2:.4f}" rgba="0.55 0.55 0.55 1" mass="0.6"/>
+                    <geom name="arm_near" type="box" size="{xh:.4f} {aw / 2:.4f} {(arm_z1 - arm_z0) / 2:.4f}" pos="{xa:.4f} {-arm_y:.4f} {(arm_z0 + arm_z1) / 2:.4f}" rgba="0.35 0.35 0.35 1" mass="0.35"/>
+                    <geom name="arm_far" type="box" size="{xh:.4f} {aw / 2:.4f} {(arm_z1 - arm_z0) / 2:.4f}" pos="{xa:.4f} {arm_y:.4f} {(arm_z0 + arm_z1) / 2:.4f}" rgba="0.35 0.35 0.35 1" mass="0.35"/>
+                    <geom name="lip_near" type="box" size="{xh:.4f} {lip_half:.4f} 0.005" pos="{xa:.4f} {-lip_y:.4f} {lip_z:.4f}" rgba="0.35 0.35 0.35 1" mass="0.1"/>
+                    <geom name="lip_far" type="box" size="{xh:.4f} {lip_half:.4f} 0.005" pos="{xa:.4f} {lip_y:.4f} {lip_z:.4f}" rgba="0.35 0.35 0.35 1" mass="0.1"/>
+                    <site name="tip" pos="0 0 {H:.4f}" size="0.012" rgba="1 0 1 1"/>
+                    <!-- 들고 있는 판(held): 평소엔 투명·충돌 없음. 집게 좌표 y = 판 폭, z = 판 높이 -->
+                    <geom name="held" type="box" size="0.025 {hw:.4f} {hh:.4f}" pos="0.0255 0 {H:.4f}" rgba="0.91 0.64 0.24 0" contype="0" conaffinity="0" mass="0.001"/>{"".join(pads)}
+                  </body>'''
+
+
+# ---------------------------------------------------------------- 손 자세
+def hand_R(p, s, where):
+    """손(집게 좌표)의 자세 행렬 (행 = 세계 x,y,z 성분, 열 = 집게 x,y,z 축)."""
+    if p["gripper"] == "L":
+        if where == "die":
+            return [[-1, 0, 0], [0, 0, 1], [0, 1, 0]] if s < 0 else [[-1, 0, 0], [0, 0, -1], [0, -1, 0]]
+        return [[0, -1, 0], [0, 0, 1], [-1, 0, 0]] if s < 0 else [[0, 1, 0], [0, 0, -1], [-1, 0, 0]]
+    # B: 금형 쪽 = 집게 x 는 -세계x, y 는 세계 y, z 는 아래
+    if where == "die" or p["place"] == "rack":
+        return [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]
+    # stand: 판을 눕힘 → 집게 x(두께) = 아래, y = 세계 y, z = 세계 +x (손목이 판 옆에)
+    return [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]
+
+
+def place_z(p, th):
+    """칸에 내려놓을 때 손끝(tip) 높이. th = 판 두께"""
+    if p["place"] == "floor":
+        return th + 0.01
+    if p["place"] == "rack":
+        return p["rack_h"] + 0.006 + PLATE_H / 2         # 판 밑면이 거치대 받침 위 6mm
+    return p["stand_h"] + th + 0.005
+
+
+def path_spec(p, s):
+    """판 1장의 손끝 경유점 (판 앞면 가운데 기준 dx, dy, dz). plan_path.py 가 읽는다."""
+    if p["gripper"] == "L":
+        a, pull, side = 0.045, 0.015, s * 0.65
+        pre = [["판 옆", a, side, 0], ["틈 안", a, 0, 0]]
+        post = [["15mm 빼냄", pull, 0, 0], ["옆으로 꺼냄", pull, side, 0]]
+    else:
+        pre = [["판 앞", 0.12, 0, 0]]
+        post = [["15mm 빼냄", 0.015, 0, 0], ["앞으로 빼냄", 0.12, 0, 0]]
+    # 기본 작업 순서: v1 은 D1 부터, v2 는 작업자가 꺼낸 순서대로 가져가도록 바깥쪽(먼 칸)부터 채움.
+    # v2 는 카트 모서리에 붙은 D1·D5 를 쓰지 않음 (내려갈 때 아래팔·손목이 카트에 닿음, 12-03 확인)
+    plan = ("P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6" if p["gripper"] == "L"
+            else "P1:D4,P2:D3,P3:D2,P4:D8,P5:D7,P6:D6")
+    return dict(pre=pre, post=post, up_z=0.90 if p["place"] == "floor" else 0.60, plan=plan,
+                place=p["place"], stand_h=p.get("stand_h", 0.0), rack_h=p.get("rack_h", 0.0), plate_h=PLATE_H,
+                die_R=hand_R(p, s, "die"), place_R=hand_R(p, s, "place"), bolts=p["bolts"])
+
+
+def slots(p, s):
+    """바닥 칸 D1~D8 의 (이름, x, y). D1~D4 = 통로 바깥쪽 줄(금형 쪽 → 먼 쪽), D5~D8 = 라인 쪽 줄"""
+    zx, zy = p["zone_center"]
+    out, k = [], 1
+    for row in (-0.175, 0.175):
+        for col in (-0.3375, -0.1125, 0.1125, 0.3375):
+            out.append((f"D{k}", zx + col, s * (zy + row * (1 if s > 0 else -1))))
+            k += 1
+    return out
+
+
+def targets(p, s):
+    """닿아야 할 곳 목록. s = -1 오른쪽 통로, +1 왼쪽 통로."""
+    die_R, place_R = hand_R(p, s, "die"), hand_R(p, s, "place")
+    sp = path_spec(p, s)
+    fr = fronts()
+    t = []
+    for tag, pl in (("1", "P1"), ("2", "P6")):
+        xf = fr[pl]
+        t.append(dict(name=f"A{tag} {pl} 잡기", func="F-03", pos=[xf, 0.0, PLATE_Z], R=die_R))
+        for k, (nm, dx, dy, dz) in enumerate(sp["post"]):
+            t.append(dict(name=f"{'BC'[k]}{tag} {pl} {nm}", func="F-09" if k == 0 else "F-12",
+                          pos=[xf + dx, dy, PLATE_Z + dz], R=die_R))
+    for nm, x, y in slots(p, s):
+        t.append(dict(name=f"{nm} 바닥 칸", func="F-15", pos=[x, y, place_z(p, 0.05)], R=place_R))
+    return t
+
+
+# ---------------------------------------------------------------- 장면
+def bolt_geoms(p, s):
+    """유로 구멍·볼트 머리(보이기만), 볼트 공간·작업자 영역(투명, 처음엔 충돌 꺼짐 → 코드가 필요할 때 켬)"""
+    out = []
+    fr = fronts()
+    for name, th in PLATES:
+        xf = fr[name]
+        out.append(f'<geom name="{name}_hole" type="box" pos="{xf + 0.0006:.4f} 0 {PLATE_Z}" '
+                   f'size="0.0005 {HOLE[0]} {HOLE[1]}" rgba="0.25 0.18 0.1 1" contype="0" conaffinity="0"/>')
+        for k, (u, v) in enumerate(BOLTS):
+            y, z = u, PLATE_Z + v
+            out.append(f'<geom name="{name}_bolt{k}" type="cylinder" fromto="{xf - 0.001:.4f} {y:.4f} {z:.4f} '
+                       f'{xf + 0.002:.4f} {y:.4f} {z:.4f}" size="0.009" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0"/>')
+            length = (LONG_BOLT if (name == "P1" and k < 4) else SHORT_BOLT) + ZONE_EXTRA
+            out.append(f'<geom name="zone_{name}_{k}" type="cylinder" fromto="{xf + 0.001:.4f} {y:.4f} {z:.4f} '
+                       f'{xf + length:.4f} {y:.4f} {z:.4f}" size="{ZONE_R}" rgba="0.2 0.4 1 0" contype="0" conaffinity="0"/>')
+        # 작업자 영역: 이 판 앞 틈 안, 작업자 쪽(로봇 반대편) 절반
+        x0, x1 = xf + 0.03, xf + p["gap"] - 0.02
+        y1 = -s * 0.60
+        out.append(f'<geom name="zone_worker_{name}" type="box" pos="{(x0 + x1) / 2:.4f} {y1 / 2:.4f} 1.475" '
+                   f'size="{(x1 - x0) / 2:.4f} {abs(y1) / 2:.4f} 0.225" rgba="1 0.5 0.2 0" contype="0" conaffinity="0"/>')
+    return out
+
+
+def scene_xml(p, s, default, asset, body, actuator, tg):
+    rx, ry = p["robot_xy"]
+    zx, zy = p["zone_center"]
+    gap = p["gap"]
+    m = re.search(r'<site name="attachment_site" pos="([^"]+)" quat="([^"]+)"/>', body)
+    grip = (gripper_L if p["gripper"] == "L" else gripper_B)(p, m.group(1), m.group(2))
+    body = body.replace(m.group(0), m.group(0) + grip)
+    env = []
+    box = lambda n, c, h, rgba, extra="": env.append(
+        f'<geom name="{n}" type="box" pos="{c[0]:.4f} {c[1]:.4f} {c[2]:.4f}" size="{h[0]:.4f} {h[1]:.4f} {h[2]:.4f}" rgba="{rgba}" {extra}/>')
+    box("extruder", (-1.70, 0, 0.60), (1.50, 0.45, 0.60), "0.75 0.75 0.75 1")
+    env.append('<geom name="barrel" type="cylinder" fromto="-3.0 0 1.5 -0.2 0 1.5" size="0.20" rgba="0.6 0.6 0.6 1"/>')
+    box("die", (-0.10, 0, PLATE_Z), (0.10, 0.20, 0.20), "0.45 0.45 0.45 1")
+    x = 0.0
+    for name, th in PLATES:
+        box(name, (x + th / 2, 0, PLATE_Z), (th / 2 - 0.0005, PLATE_W / 2, PLATE_H / 2), "0.91 0.64 0.24 1")
+        x += th
+    if p["bolts"]:
+        env += bolt_geoms(p, s)
+    box("downstream", (STACK + gap + 2.0, 0, 0.80), (2.0, 0.40, 0.80), "0.81 0.89 0.95 1")     # 냉각수조
+    for sg, nm in ((1, "neighbor_B"), (-1, "neighbor_A")):
+        box(nm, (0.55, sg * 2.40, 0.85), (3.75, 0.45, 0.85), "0.85 0.85 0.85 1")
+    box("cart", (rx, s * ry, p["cart_top"] / 2), (0.40, 0.35, p["cart_top"] / 2), "0.72 0.88 0.69 1")
+    box("zone", (zx, s * zy, 0.0025), (0.45, 0.35, 0.0025), "1 0.96 0.76 1", 'contype="0" conaffinity="0"')
+    if p["place"] == "rack":
+        # 칸마다 판 밑면을 받치는 낮은 받침 (판 폭 가운데 20cm 만. 집게 턱·팔은 그 바깥으로 내려감)
+        for nm, sx, sy in slots(p, s):
+            box(f"rack_{nm}", (sx - 0.025, sy, p["rack_h"] / 2), (0.05, 0.10, p["rack_h"] / 2), "0.55 0.45 0.35 1")
+    if p["place"] == "stand":
+        box("stand", (zx, s * zy, p["stand_h"] / 2), (0.45, 0.35, p["stand_h"] / 2), "0.7 0.6 0.5 1")
+    box("worker", (-0.60, -s * 1.20, 0.85), (0.15, 0.20, 0.85), "1 0.85 0.76 0.6", 'contype="0" conaffinity="0"')
+    sites = "\n    ".join(
+        f'<site name="T{i}" pos="{t["pos"][0]:.4f} {t["pos"][1]:.4f} {t["pos"][2]:.4f}" size="0.015" rgba="1 0.85 0 1"/>'
+        for i, t in enumerate(tg))
+    side = "right" if s < 0 else "left"
+    if p["gripper"] == "L":
+        hooks = ('<position name="hook_near" joint="hook_near" kp="500" ctrlrange="-0.05 0"/>\n'
+                 '    <position name="hook_far" joint="hook_far" kp="500" ctrlrange="0 0.05"/>')
+    else:
+        hooks = ('<position name="hook_near" joint="hook_near" kp="500" ctrlrange="0 0.004"/>\n'
+                 '    <position name="hook_far" joint="hook_far" kp="500" ctrlrange="-0.004 0"/>')
+    return f'''<mujoco model="die_change_{side}">
+  <!-- scripts/build_scene.py 가 만든 파일. 직접 고치지 말고 스크립트의 치수 표를 고친다. -->
+  <compiler angle="radian" meshdir="../models/{p["robot"]}/assets" autolimits="true"/>
+  <option integrator="implicitfast"/>
+  {default}
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.25 0.25 0.25" specular="0 0 0"/>
+    <global azimuth="210" elevation="-25"/>
+  </visual>
+  <asset>{asset}
+    <texture type="2d" name="grid" builtin="checker" mark="edge" rgb1="0.92 0.92 0.92" rgb2="0.85 0.85 0.85" markrgb="0.7 0.7 0.7" width="300" height="300"/>
+    <material name="grid" texture="grid" texuniform="true" texrepeat="2 2"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 4" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="grid"/>
+    <camera name="overview" pos="{rx + 2.2:.2f} {s * 2.6:.2f} 2.6" xyaxes="{-s * 0.71:.2f} 0.71 0 -0.33 {-s * 0.33:.2f} 0.89"/>
+    {chr(10).join("    " + e for e in env).strip()}
+    {sites}
+    <body name="robot_mount" pos="{rx:.4f} {s * ry:.4f} {p["cart_top"]:.4f}">{body}
+    </body>
+  </worldbody>
+  <actuator>{actuator}
+    {hooks}
+  </actuator>
+</mujoco>
+'''
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--version", default=None)
+    a = ap.parse_args()
+    OUT.mkdir(exist_ok=True)
+    for ver, p in VERSIONS.items():
+        if a.version and ver != a.version:
+            continue
+        default, asset, body, actuator = ur_parts(p["robot"])
+        for s, side in ((-1, "right"), (1, "left")):
+            tg = targets(p, s)
+            (OUT / f"scene_{ver}_{side}.xml").write_text(scene_xml(p, s, default, asset, body, actuator, tg), encoding="utf-8")
+            (OUT / f"targets_{ver}_{side}.json").write_text(
+                json.dumps(dict(version=ver, side=side, params=p, path=path_spec(p, s), targets=tg),
+                           ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"scenes/scene_{ver}_{side}.xml  목표 {len(tg)}곳  ({p['robot']}, 집게 {p['gripper']}, 틈 {p['gap']}m)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,88 @@
+<mujoco model="ur20">
+  <!-- scripts/make_ur20.py 가 만든 근사 모델. 직접 고치지 말고 스크립트를 고친다.
+       관절 치수: Universal Robots 공개 DH 값. 구조: Menagerie UR10e 와 같음. 형상: 캡슐·원기둥 단순화.
+       관절 힘 한계(forcerange)는 공개 자료가 없어 추정값. -->
+  <compiler angle="radian" autolimits="true"/>
+  <option integrator="implicitfast"/>
+
+  <default>
+    <default class="ur20">
+      <joint axis="0 1 0" range="-6.28319 6.28319" armature="0.3"/>
+      <general biastype="affine" ctrlrange="-6.2831 6.2831" gainprm="15000" biasprm="0 -15000 -1500"/>
+      <geom type="capsule" group="0" density="0"/>
+      <default class="big">
+        <joint damping="30"/>
+        <general forcerange="-900 900"/>
+      </default>
+      <default class="elbow">
+        <joint damping="15" range="-3.1415 3.1415"/>
+        <general forcerange="-350 350" ctrlrange="-3.1415 3.1415"/>
+      </default>
+      <default class="wrist">
+        <joint damping="5"/>
+        <general forcerange="-120 120"/>
+      </default>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="ur20_blue" rgba="0.49 0.678 0.8 1" specular="0.5" shininess="0.25"/>
+    <material name="ur20_gray" rgba="0.82 0.82 0.82 1" specular="0.5" shininess="0.25"/>
+    <material name="ur20_dark" rgba="0.2 0.2 0.2 1" specular="0.5" shininess="0.25"/>
+  </asset>
+
+  <worldbody>
+    <body name="base" quat="0 0 0 -1" childclass="ur20">
+      <inertial mass="3.1" pos="0 0 0.05" diaginertia="0.01421 0.01421 0.02326"/>
+      <geom name="ur20_base" type="cylinder" size="0.1225 0.05" pos="0 0 0.05" material="ur20_dark" contype="0" conaffinity="0"/>
+      <body name="shoulder_link" pos="0 0 0.2363">
+        <inertial pos="0 0 0" mass="16.343" diaginertia="0.07572 0.07572 0.08172"/>
+        <joint name="shoulder_pan_joint" class="big" axis="0 0 1"/>
+        <geom size="0.0901 0.0578" pos="0 0 -0.0231" material="ur20_blue"/>
+        <body name="upper_arm_link" pos="0 0.2033 0" quat="1 0 1 0">
+          <inertial pos="0 0 0.431" mass="29.632" diaginertia="1.88835 1.88835 0.10705"/>
+          <joint name="shoulder_lift_joint" class="big"/>
+          <geom pos="0 -0.0578 0" quat="1 1 0 0" size="0.0901 0.0924" material="ur20_blue"/>
+          <geom size="0.0693 0.4219" pos="0 0 0.4219" material="ur20_gray"/>
+          <body name="forearm_link" pos="0 -0.1583 0.862">
+            <inertial pos="0 0 0.3644" mass="7.879" diaginertia="0.35574 0.35574 0.01418"/>
+            <joint name="elbow_joint" class="elbow"/>
+            <geom pos="0 0.0924 0" quat="1 1 0 0" size="0.067 0.0751" material="ur20_blue"/>
+            <geom size="0.0497 0.3573" pos="0 0 0.3701" material="ur20_gray"/>
+            <body name="wrist_1_link" pos="0 0 0.7287" quat="1 0 1 0">
+              <inertial pos="0 0.1559 0" mass="3.054" diaginertia="0.00974 0.00974 0.00645"/>
+              <joint name="wrist_1_joint" class="wrist"/>
+              <geom pos="0 0.0693 0" quat="1 1 0 0" size="0.0578 0.0809" material="ur20_blue"/>
+              <body name="wrist_2_link" pos="0 0.1559 0">
+                <inertial pos="0 0 0.1593" mass="3.126" diaginertia="0.00997 0.00997 0.00660"/>
+                <joint name="wrist_2_joint" axis="0 0 1" class="wrist"/>
+                <geom size="0.0531 0.0863" pos="0 0 0.0664" material="ur20_blue"/>
+                <geom pos="0 0.0323 0.1593" quat="1 1 0 0" size="0.0531 0.0497" material="ur20_blue"/>
+                <body name="wrist_3_link" pos="0 0 0.1593">
+                  <inertial pos="0 0.1243 0" mass="0.846" diaginertia="0.00071 0.00071 0.00106"/>
+                  <joint name="wrist_3_joint" class="wrist"/>
+                  <geom type="cylinder" pos="0 0.1343 0" quat="1 1 0 0" size="0.0531 0.02" material="ur20_gray"/>
+                  <site name="attachment_site" pos="0 0.1543 0" quat="-1 1 0 0"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general class="big" name="shoulder_pan" joint="shoulder_pan_joint"/>
+    <general class="big" name="shoulder_lift" joint="shoulder_lift_joint"/>
+    <general class="elbow" name="elbow" joint="elbow_joint"/>
+    <general class="wrist" name="wrist_1" joint="wrist_1_joint"/>
+    <general class="wrist" name="wrist_2" joint="wrist_2_joint"/>
+    <general class="wrist" name="wrist_3" joint="wrist_3_joint"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="-1.5708 -1.5708 1.5708 -1.5708 -1.5708 0" ctrl="-1.5708 -1.5708 1.5708 -1.5708 -1.5708 0"/>
+  </keyframe>
+</mujoco>
