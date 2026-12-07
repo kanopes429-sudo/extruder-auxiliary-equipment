@@ -1,20 +1,21 @@
 # 산출물 목록
 
-> 산출물 목록 · 작성 강민구 · 상태 작성 · v0.7
+> 산출물 목록 · 작성 강민구 · 상태 작성 · v0.8
 
 | ID | 산출물 | 실무 명칭 | 스테이지 | 작성 | 검토 | 상태 | 버전 | 파일 |
 |---|---|---|---|---|---|---|---|---|
 | D01 | 문제 정의서 | Problem Statement | 01 | 강민구 | — | 작성 | v2.3 | docs/problem.md |
 | D02 | 팀 차터 | Project Charter | 01 | 강민구 | — | 작성 | v1.2 | docs/charter.md |
-| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 작성 | v0.5 | docs/requirements.md |
+| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 작성 | v0.6 | docs/requirements.md |
 | D04 | 시험 시나리오·추적표 | Test Scenarios / Traceability Matrix | 02 | 강민구 | — | 작성 | v0.1 | docs/tests.md |
 | D05 | 계획·WBS·위험 목록 | Project Plan / Risk Register | 02 | 강민구 | — | – | – | – |
 | D06 | 시스템 구조 | System Architecture / ICD | 03 | 강민구 | — | 초안 | v0.7 | docs/architecture.md |
-| D07 | 장면 구성표 | BOM 대응 | 03 | 강민구 | — | 초안 | v0.4 | docs/scene.md |
+| D07 | 장면 구성표 | BOM 대응 | 03 | 강민구 | — | 초안 | v0.5 | docs/scene.md |
 | D08 | 안전 개념 | Safety Concept | 03 | 강민구 | — | 초안 | v0.7 | docs/architecture.md |
 | 설계① | 기능 분해서 | Functional Decomposition | 03 | 강민구 | — | 작성 | v0.4 | docs/functions.md |
-| 설계② | 개념 설계서 | Concept Design | 03 | 강민구 | — | 작성 | v0.3 | docs/concept.md |
-| 환경 | 개발 환경 명세 | Development Environment | 03 | 강민구 | — | 작성 | v0.1 | docs/env.md |
+| 설계② | 개념 설계서 | Concept Design | 03 | 강민구 | — | 작성 | v0.4 | docs/concept.md |
+| 설계③ | 기구 설계서 | Mechanical Design / Reach Study | 03 | 강민구 | — | 작성 | v0.1 | docs/mechanism.md |
+| 환경 | 개발 환경 명세 | Development Environment | 03 | 강민구 | — | 작성 | v0.2 | docs/env.md |
 
 상태: 초안 → 작성 → 검토 → 승인 (초안: 근거가 다 갖춰지지 않아 고칠 것이 예정된 상태)
 
@@ -30,4 +31,5 @@
 | v0.4 | 2026-12-01 | bdc614e | 기능 분해서 v0.2 반영 | 5일차 피드백 반영 |
 | v0.5 | 2026-12-01 | 2bde965 | D01·D02·D03·D06·D07·D08, 기능 분해서, 개념 설계서 버전 갱신 | 5일차 피드백 반영 |
 | v0.6 | 2026-12-01 | 0b778c8 | D01·D03·D06·D07·D08, 기능 분해서, 개념 설계서 버전 갱신 | 금형 앞 하류 설비 반영 |
-| v0.7 | 2026-12-01 | 다음 버전에 기록 | D04 시험 시나리오·추적표 등록 | 첫 발표 피드백: 테스트 케이스 누락 |
+| v0.7 | 2026-12-01 | 55d1f28 | D04 시험 시나리오·추적표 등록 | 첫 발표 피드백: 테스트 케이스 누락 |
+| v0.8 | 2026-12-07 | 다음 버전에 기록 | 6일차 산출물(기구 설계서) 등록, D03·D07, 개념 설계서, 개발 환경 명세 버전 갱신 | 6일차 |

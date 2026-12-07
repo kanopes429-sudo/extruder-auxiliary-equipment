@@ -1,0 +1,34 @@
+﻿target,kind,depth_mm,pair
+A1 P1 잡기,잡는 판,0.1,P1 ↔ hook_near/hook_near_arm
+A1 P1 잡기,잡는 판,0.0,P1 ↔ hook_near/hook_near_hook_hi
+A1 P1 잡기,잡는 판,0.0,P1 ↔ hook_far/hook_far_hook_lo
+C1 P1 옆으로 꺼냄,로봇끼리,36.6,forearm_link/#33 ↔ gripper/backplate
+C1 P1 옆으로 꺼냄,로봇끼리,35.4,forearm_link/#33 ↔ hook_near/hook_near_arm
+C1 P1 옆으로 꺼냄,로봇끼리,32.2,forearm_link/#33 ↔ hook_near/hook_near_hook_lo
+C1 P1 옆으로 꺼냄,로봇끼리,21.7,forearm_link/#32 ↔ gripper/backplate
+C1 P1 옆으로 꺼냄,로봇끼리,20.9,forearm_link/#32 ↔ hook_near/hook_near_hook_lo
+C1 P1 옆으로 꺼냄,로봇끼리,7.8,forearm_link/#32 ↔ hook_near/hook_near_arm
+A2 P6 잡기,잡는 판,0.1,P6 ↔ hook_near/hook_near_arm
+A2 P6 잡기,잡는 판,0.1,P6 ↔ hook_far/hook_far_hook_hi
+A2 P6 잡기,잡는 판,0.1,P6 ↔ hook_near/hook_near_hook_lo
+A2 P6 잡기,잡는 판,0.0,P6 ↔ hook_far/hook_far_arm
+D1 바닥 칸,부딪힘,132.9,cart ↔ upper_arm_link/#27
+D1 바닥 칸,부딪힘,52.7,cart ↔ forearm_link/#32
+D1 바닥 칸,부딪힘,41.4,cart ↔ forearm_link/#33
+D2 바닥 칸,부딪힘,55.7,cart ↔ upper_arm_link/#27
+D2 바닥 칸,부딪힘,24.0,cart ↔ forearm_link/#32
+D2 바닥 칸,부딪힘,14.4,cart ↔ forearm_link/#33
+D3 바닥 칸,부딪힘,36.8,cart ↔ upper_arm_link/#27
+D3 바닥 칸,부딪힘,18.4,cart ↔ forearm_link/#32
+D4 바닥 칸,부딪힘,15.1,cart ↔ upper_arm_link/#27
+D4 바닥 칸,부딪힘,8.3,floor ↔ hook_far/hook_far_arm
+D4 바닥 칸,부딪힘,7.3,floor ↔ hook_far/hook_far_hook_hi
+D4 바닥 칸,부딪힘,4.9,cart ↔ forearm_link/#32
+D5 바닥 칸,부딪힘,243.3,cart ↔ forearm_link/#32
+D5 바닥 칸,부딪힘,231.9,cart ↔ upper_arm_link/#27
+D5 바닥 칸,부딪힘,228.1,cart ↔ forearm_link/#33
+D6 바닥 칸,부딪힘,202.0,cart ↔ forearm_link/#32
+D6 바닥 칸,부딪힘,199.4,cart ↔ upper_arm_link/#27
+D6 바닥 칸,부딪힘,127.7,cart ↔ forearm_link/#33
+D7 바닥 칸,부딪힘,127.8,cart ↔ upper_arm_link/#27
+D8 바닥 칸,부딪힘,67.0,cart ↔ upper_arm_link/#27
