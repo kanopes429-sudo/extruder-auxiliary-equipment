@@ -73,7 +73,7 @@ def stomp(q0, q1, init_path, state_cost, lo, hi, n=24, iters=40, samples=12, noi
     best_th, best = theta.copy(), cur_total
     hist = [best]
     for it in range(iters):
-        eps = np.stack([L @ rng.standard_normal((n, 6)) for _ in range(samples)])     # K×n×6 매끄러운 잡음
+        eps = np.stack([L @ rng.standard_normal((n, len(q0))) for _ in range(samples)])     # K×n×6 매끄러운 잡음
         S = np.empty((samples, n))
         for k in range(samples):
             cand = np.clip(theta + eps[k], lo, hi)

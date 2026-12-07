@@ -16,6 +16,7 @@ import numpy as np
 MARGIN_FREE = 0.030      # 빈 공간 이동: 주변 장비와 3cm 보다 가까우면 위험
 MARGIN_FINE = 0.005      # 정밀 구간(틈 안, 잡기, 내려놓기): 5mm
 GRIPPER = ("gripper", "hook_near", "hook_far")
+from robots import BASE_BODIES  # noqa: E402  받침 몸체 이름 (로봇마다 다름)
 
 
 class Checker:
@@ -79,7 +80,7 @@ class Checker:
                 continue
             if b == plate and a in GRIPPER:                   # 잡는 판과 갈고리: 정상
                 continue
-            if b == "cart" and a in ("base", "shoulder_link"):  # 받침과 카트: 원래 붙어 있음
+            if b == "cart" and a in BASE_BODIES:  # 받침과 카트: 원래 붙어 있음
                 continue
             clear = min(clear, dist * 1000)
             if dist < margin:

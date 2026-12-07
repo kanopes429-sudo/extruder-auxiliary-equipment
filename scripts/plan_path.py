@@ -31,7 +31,8 @@ import build_scene as bs
 import metrics
 import optimizer
 import planner
-from check_reach import (ARM, EN, HOME, POS_OK_MM, REMOVE_ORDER, ROOT, ROT_OK_DEG, Plates,
+import robots
+from check_reach import (EN, POS_OK_MM, REMOVE_ORDER, ROOT, ROT_OK_DEG, Plates,
                          draw_hits, hit_text, make_seeds, solve_ik, unwrap)
 from collision import MARGIN_FINE, MARGIN_FREE, Checker
 
@@ -40,6 +41,7 @@ APPROACH = 0.045     # 판 앞에서 띄우는 거리 m (갈고리 깊이 3.5cm 
 PULL = 0.015         # 빼내는 거리 m
 UP_Z = 0.90          # 칸 위 높이 m
 SLOT_GAP = 0.01      # 내려놓을 때 판 밑면과 바닥 사이 m
+TILT_LIMIT_DEG = 2.0  # 판을 든 동안 기둥 기울기 기준 ° (R-09). 넘으면 그 구간은 실패
 JITTER_AMP = 0.02    # 이보다 작은 폭으로 방향이 바뀌었다 돌아오면 '떨림' rad
 ESCAPE = 0.30        # 빈 공간 이동의 출발·도착 근처(관절 0.3rad 안)는 5mm 여유로 검사 (좁은 곳에서 빠져나오기)
 
@@ -139,8 +141,8 @@ class World:
 
 
 def branch(q):
-    """팔 모양: (팔꿈치 방향, 손목2 방향). 같은 손끝 자세도 이 모양에 따라 관절값이 완전히 달라진다"""
-    return (int(np.sign(q[2])), int(np.sign(np.sin(q[4]))))
+    """팔 모양: (팔꿈치 방향, 손목 방향). 로봇마다 쓰는 관절이 달라 robots.branch 에 둔다"""
+    return robots.branch(q)
 
 
 def branch_text(q):
@@ -242,9 +244,28 @@ class Job:
         for q in qs:
             self.frames.append((q.copy(), snap(self.st), si))
         bad = list(bad)
+        tilt = self.carry_tilt(qs)
+        if tilt > TILT_LIMIT_DEG:                         # 판을 든 채 기울면 실패 (R-09: 2°)
+            bad.append((f"기울기 {tilt:.1f}°", 0.0))
+            note = (note + " · " if note else "") + f"판을 든 채 기둥이 {tilt:.1f}° 기울어짐 (기준 {TILT_LIMIT_DEG:g}°)"
         deep = max((-dm for _, dm in bad), default=0.0)
         self.segs.append(dict(name=name, kind=kind, steps=len(qs), miss=miss, jitter=count_jitter(qs),
-                              bad=sorted({p for p, _ in bad}), depth=max(0.0, deep), clear=clear, note=note))
+                              bad=sorted({p for p, _ in bad}), depth=max(0.0, deep), clear=clear, note=note,
+                              tilt=tilt))
+
+    def carry_tilt(self, qs):
+        """판을 들고 있으면, 프레임 중 기둥이 수직에서 가장 많이 기운 각도(°). 안 들고 있거나 손 방향이 바뀌는 버전(v1)은 0"""
+        zd, zp = np.array(self.spec["die_R"])[:, 2], np.array(self.spec["place_R"])[:, 2]
+        if self.st["carry"] is None or not np.allclose(zd, zp) or len(qs) == 0:
+            return 0.0
+        d, sid, worst = self.d, self.ik[4], 0.0
+        for q in qs:
+            d.qpos[:] = 0
+            d.qpos[self.ik[0]] = q
+            mujoco.mj_kinematics(self.m, d)
+            z = d.site_xmat[sid].reshape(3, 3)[:, 2]
+            worst = max(worst, float(np.degrees(np.arccos(np.clip(z @ zd, -1, 1)))))
+        return worst
 
     def free_move(self, name, q0, q1, plate):
         """빈 공간 이동: RRT-Connect → 지름길 다듬기 → 가감속.
@@ -297,11 +318,12 @@ class Job:
         """대기 자세: 냉각수조·판 더미 바깥, 카트 위. 후보 중 3cm 여유로 안전한 첫 자세"""
         s = self.s
         for p in ([0.30, s * 0.75, 1.30], [0.10, s * 0.75, 1.20], [0.45, s * 0.65, 1.15], [0.20, s * 0.60, 1.40]):
-            safe, _ = ik_candidates(self.m, self.d, self.ik, self.ck, np.array(p), self.die_q, HOME.copy(),
+            safe, _ = ik_candidates(self.m, self.d, self.ik, self.ck, np.array(p), self.die_q, robots.R.home.copy(),
                                     self.seeds, None, MARGIN_FREE)
             if safe:
                 # 팔 모양: HOME 과 같은 모양(팔꿈치·손목 방향)을 먼저 고른다 → 이후 구간은 이 모양을 이어 간다
-                safe.sort(key=lambda q: (branch(q) != branch(HOME), np.abs(q - HOME).max()))
+                home = robots.R.home
+                safe.sort(key=lambda q: (branch(q) != branch(home), np.abs(q - home).max()))
                 self.ready_p = np.array(p)
                 print(f"대기 자세: 손끝 {p} (겹침 없음, 3cm 여유, 팔 모양 {branch_text(safe[0])})")
                 return safe[0]
@@ -577,10 +599,10 @@ class OptJob(RuleJob):
     def __init__(self, *args, **kw):
         super().__init__(*args, **kw)
         m = self.m
-        self.lim = np.ones(6)
+        self.lim = np.ones(robots.R.n)
         for a in range(m.nu):
             j = m.actuator_trnid[a, 0]
-            for k, jn in enumerate(ARM):
+            for k, jn in enumerate(robots.R.joints):
                 if j == m.joint(jn).id and m.actuator_forcelimited[a]:
                     self.lim[k] = m.actuator_forcerange[a, 1]
         zd, zp = np.array(self.spec["die_R"])[:, 2], np.array(self.spec["place_R"])[:, 2]
@@ -806,7 +828,10 @@ class TaskJob(OptJob):
         body = base + 0.60 * mid / max(np.linalg.norm(mid), 1e-6)
         inits = [("곧장", [x0, x1]),
                  ("올려 옮기기", [x0, np.array([*p0[:2], zl, y0]), np.array([*p1[:2], zl, y1]), x1]),
-                 ("몸 가까이", [x0, np.array([*body, zt, (y0 + y1) / 2]), x1])]
+                 ("몸 가까이", [x0, np.array([*body, zt, (y0 + y1) / 2]), x1]),
+                 # ㄱ자 경로: 냉각수조 모서리를 비켜 가도록 한 방향씩 (12-07 추가)
+                 ("옆 먼저", [x0, np.array([p0[0], p1[1], zt, (y0 + y1) / 2]), x1]),
+                 ("앞 먼저", [x0, np.array([p1[0], p0[1], zt, (y0 + y1) / 2]), x1])]
         lo = np.array([-0.5, -2.0, 0.10, -np.pi])
         hi = np.array([2.0, 2.0, 2.10, np.pi])
         q_start = self.q.copy()
@@ -829,8 +854,16 @@ class TaskJob(OptJob):
         failed, score, tag, start, acc, P, frames, bad, clear, probs = results[0]
         summary = " / ".join(f"{r[2]} {r[3]:.0f}→{r[1]:.0f}" + (f" [탈락: {'; '.join(r[9])}]" if r[0] else "")
                              for r in results)
+        if failed and holding:
+            # 판을 든 채로는 관절 공간·패턴·무작위 탐색으로 넘어가지 않는다 (기둥 수직을 보장하지 못함 → 판이 기울거나 뒤집힘).
+            # 가장 나은 후보를 보여 주되 실패로 기록하고, 실제라면 판을 든 채 멈추고 알린다.
+            self.add(name, "최적화 실패", frames, plate, bad=bad + [(p, 0.0) for p in probs], clear=clear,
+                     note=f"판을 든 채: 손끝 공간 후보 {len(results)}가지 모두 탈락 → 정지·알림 ({summary})")
+            self.q = frames[-1].copy()
+            self.sync_pose()
+            return False
         if failed:
-            note = f"손끝 공간 최적화 3가지 모두 탈락 ({summary}) → 관절 공간 최적화로"
+            note = f"손끝 공간 최적화 {len(results)}가지 모두 탈락 ({summary}) → 관절 공간 최적화로"
             ok = super().travel(name, p1, o1, plate, tail)
             self.segs[-1]["note"] = note + " · " + self.segs[-1]["note"]
             return ok
@@ -914,7 +947,8 @@ def run_case(version="v2", side="right", motion="task", plan=None, payload=None,
         raise SystemExit("targets json 에 경유점(path) 정보가 없습니다. 먼저 scripts/build_scene.py 를 다시 실행하세요.")
     m = mujoco.MjModel.from_xml_path(str(scene))
     d = mujoco.MjData(m)
-    jid = [m.joint(n).id for n in ARM]
+    robots.detect(m)
+    jid = [m.joint(n).id for n in robots.R.joints]
     qadr = np.array([m.jnt_qposadr[j] for j in jid])
     dadr = np.array([m.jnt_dofadr[j] for j in jid])
     ik = (qadr, dadr, m.jnt_range[jid, 0], m.jnt_range[jid, 1], m.site("tip").id)
@@ -923,6 +957,7 @@ def run_case(version="v2", side="right", motion="task", plan=None, payload=None,
         m.body_pos[mount] += [cart_dx, cart_dy, 0]
         m.geom_pos[m.geom("cart").id] += [cart_dx, cart_dy, 0]
     metrics.PAYLOAD = payload
+    metrics.KG_PER_CM = info.get("params", {}).get("plate_kg_per_cm")   # v3: 현장 정보(두께 1cm 당 약 4kg)
     plan_s = plan or spec.get("plan", "P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6")
     plan_l = [tuple(x.split(":")) for x in plan_s.split(",")]
     order = [p for p, _ in plan_l]

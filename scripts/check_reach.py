@@ -18,9 +18,10 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
+import robots
+
 ROOT = Path(__file__).resolve().parents[1]
-ARM = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"]
-HOME = np.array([-1.5708, -1.5708, 1.5708, -1.5708, -1.5708, 0.0])
+# 관절 이름·대기 자세는 로봇마다 다르다 → robots.R.joints, robots.R.home (장면을 읽은 뒤 robots.detect(m))
 POS_OK_MM, ROT_OK_DEG = 1.0, 1.0      # 닿음 판정 기준
 W_ROT = 0.3                           # 자세 오차 가중치 (rad → m 눈금 맞추기)
 
@@ -197,7 +198,7 @@ def scan(m, d, mount_id, plate=None):
             kind = "볼트 공간"
         elif b == plate and a in ("gripper", "hook_near", "hook_far"):
             kind = "잡는 판"
-        elif b == "cart" and a in ("base", "shoulder_link"):
+        elif b == "cart" and a in robots.BASE_BODIES:
             kind = "받침-카트"
         else:
             kind = "부딪힘"
@@ -220,7 +221,8 @@ def hit_score(m, d, qadr, q, mount_id, plate):
 
 def make_seeds(lo, hi, n=40, seed=0):
     rng = np.random.default_rng(seed)
-    return [HOME] + [np.clip(HOME + rng.normal(0, 1.2, 6), lo, hi) for _ in range(n - 1)]
+    home = robots.R.home
+    return [home] + [np.clip(home + rng.normal(0, 1.2, len(home)), lo, hi) for _ in range(n - 1)]
 
 
 def pick_solution(m, d, ik, tpos, tquat, q_prev, seeds, mount_id, plate):
@@ -268,10 +270,10 @@ def contacts(m, d, mount_id, plate=None):
 
 # 그림·뷰어에 쓰는 짧은 이름
 KO = {"held_plate": "들고 있는 판", "zone_bolt": "볼트 공간", "zone_worker": "작업자 영역", "stand": "받침대", "base": "받침", "shoulder_link": "어깨", "upper_arm_link": "위팔", "forearm_link": "아래팔", "wrist_1_link": "손목1", "wrist_2_link": "손목2",
-      "wrist_3_link": "손목3", "gripper": "집게", "hook_near": "갈고리", "hook_far": "갈고리",
+      "wrist_3_link": "손목3", "base_link": "받침", "link_1": "어깨", "link_2": "위팔", "link_3": "아래팔", "link_4": "손목", "link_5": "손목", "link_6": "플랜지", "gripper": "집게", "hook_near": "갈고리", "hook_far": "갈고리",
       "cart": "카트", "floor": "바닥", "downstream": "냉각수조", "die": "금형", "extruder": "압출기",
       "neighbor_A": "이웃 라인", "neighbor_B": "이웃 라인"}
-EN = {"held_plate": "held plate", "zone_bolt": "bolt zone", "zone_worker": "worker zone", "downstream": "cooling tank", "upper_arm_link": "upper arm", "gripper": "gripper", "forearm_link": "forearm", "hook_near": "hook", "hook_far": "hook",
+EN = {"held_plate": "held plate", "zone_bolt": "bolt zone", "zone_worker": "worker zone", "downstream": "cooling tank", "upper_arm_link": "upper arm", "gripper": "gripper", "forearm_link": "forearm", "link_2": "upper arm", "link_3": "forearm", "link_4": "wrist", "link_5": "wrist", "hook_near": "hook", "hook_far": "hook",
       "neighbor_A": "neighbor", "neighbor_B": "neighbor"}
 GREEN, ORANGE, RED = "#2e9e44", "#e8820c", "#d62728"
 
@@ -445,7 +447,7 @@ def view(m, d, qadr, mount, plates, res, idx, hold, side):
         v.cam.azimuth = -120 * s           # 통로 쪽 뒤에서 금형 쪽을 비스듬히
         v.cam.elevation = -28
         v.opt.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = False  # 기본 노란 원은 끄고 문제 접촉만 빨간 점으로
-        q_prev = HOME.copy()
+        q_prev = robots.R.home.copy()
         while v.is_running():
             for k, r in enumerate(res):
                 if not v.is_running():
@@ -466,7 +468,7 @@ def view(m, d, qadr, mount, plates, res, idx, hold, side):
                     pass
                 plates.set(r["name"])
                 group = r["name"][0] == "D"
-                path = [HOME, r["q"]] if (k == 0 or group != (res[k - 1]["name"][0] == "D")) else [r["q"]]
+                path = [robots.R.home, r["q"]] if (k == 0 or group != (res[k - 1]["name"][0] == "D")) else [r["q"]]
                 for q_to in path:
                     dq = np.abs(q_to - q_prev).max()
                     steps = int(np.clip(dq / 0.03, 25, 150))     # 많이 움직일수록 천천히
@@ -500,7 +502,8 @@ def main():
     tg = json.loads((ROOT / "scenes" / f"targets_{a.version}_{a.side}.json").read_text(encoding="utf-8"))["targets"]
     m = mujoco.MjModel.from_xml_path(str(scene))
     d = mujoco.MjData(m)
-    jid = [m.joint(n).id for n in ARM]
+    robots.detect(m)
+    jid = [m.joint(n).id for n in robots.R.joints]
     qadr = np.array([m.jnt_qposadr[j] for j in jid])
     dadr = np.array([m.jnt_dofadr[j] for j in jid])
     lo, hi = m.jnt_range[jid, 0], m.jnt_range[jid, 1]
@@ -511,7 +514,7 @@ def main():
     print(f"\n{scene.name}  목표 {len(tg)}곳")
     print(f"{'목표':<16}{'기능':<7}{'결과':<10}{'위치 오차 mm':>12}{'자세 오차 °':>12}  닿는 해  겹침 없는 해  부딪힘")
     plates = Plates(m)
-    q_prev = HOME.copy()
+    q_prev = robots.R.home.copy()
     dumps = []
     ik = (qadr, dadr, lo, hi, sid)
     seeds = make_seeds(lo, hi, 40)

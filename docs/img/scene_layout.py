@@ -20,7 +20,7 @@ OUT = Path(__file__).resolve().parent
 GAP, STACK = 0.35, 0.23
 TH = [0.05, 0.05, 0.04, 0.01, 0.04, 0.04]          # P6 → P1
 ROBOT = (0.20, -0.85)
-REACH = 1.75                                        # UR20 팔 길이 (참고)
+REACH = 1.90                                        # P3020 팔 길이 (참고, 작업 반경 1900mm)
 EXT = dict(fc="#D9D9D9", ec="#777777"); DOWN = dict(fc="#CFE3F3", ec="#4A7BAA")
 DIE = dict(fc="#8C8C8C", ec="#444444"); PLATE = dict(fc="#E8A33D", ec="#9A5E10")
 CART = dict(fc="#B8E0B0", ec="#3E8E3E"); ZONE = dict(fc="#FFF5C2", ec="#C9A400")
@@ -83,7 +83,7 @@ ax.text(-1.7, 0.0, "대상 압출기", fontsize=14, fontweight="bold", **T)
 ax.text(2.6, 0.0, "대상 냉각수조 (하류 설비)", fontsize=14, fontweight="bold", **T)
 ax.text(-1.7, 1.2, "통로 1.5 m  ·  작업자 쪽", fontsize=12, color="#555555", **T)
 ax.text(-1.7, -1.2, "통로 1.5 m  ·  카트 쪽", fontsize=12, color="#555555", **T)
-ax.text(0.10, -1.28, "카트 + 로봇 (UR20)", fontsize=11, ha="center", va="top", fontweight="bold", color="#2E6B2E")
+ax.text(0.10, -1.28, "카트 + 로봇 (P3020)", fontsize=11, ha="center", va="top", fontweight="bold", color="#2E6B2E")
 ax.text(1.20, -1.50, "거치대 (판을 세워 놓음, 4 × 2칸)", fontsize=11, ha="center", va="top", fontweight="bold", color="#8A7000")
 # 거치대 확대 (오른쪽 아래 빈 통로 자리에)
 ins = ax.inset_axes([2.0, -1.90, 2.25, 1.40], transform=ax.transData)
@@ -98,7 +98,7 @@ ax.text(0.12, -0.20, "금형·판", fontsize=10, ha="center", va="top", bbox=BOX
 ax.annotate(f"금형 앞 틈 {GAP:.2f}m", xy=(STACK + GAP / 2, -0.30), xytext=(1.05, -0.25), fontsize=11, color=RED,
             arrowprops=dict(arrowstyle="->", color=RED), zorder=8, bbox=BOX)
 ax.add_patch(Circle(ROBOT, REACH, fc="none", ec="#3E8E3E", lw=1.2, ls=":", zorder=5))
-ax.text(-1.25, -2.0, f"UR20 팔 길이 약 {REACH}m (참고)", fontsize=10, color="#3E8E3E", ha="center", bbox=BOX, zorder=8)
+ax.text(-1.25, -2.0, f"P3020 팔 길이 약 {REACH:.1f}m (참고)", fontsize=10, color="#3E8E3E", ha="center", bbox=BOX, zorder=8)
 arrow(ax, (0.36, 0.0), (0.26, 0.0), lw=2.2)
 ax.text(0.38, -0.06, "① 앞에서 다가가 잡음", fontsize=10, color=RED, ha="left", va="top", bbox=BOX, zorder=8)
 arrow(ax, (0.30, -0.12), (1.30, -0.62), rad=0.25)

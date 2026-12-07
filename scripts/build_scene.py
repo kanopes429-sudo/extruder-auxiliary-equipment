@@ -10,6 +10,7 @@ MuJoCo 없이 파이썬 표준 라이브러리만으로 돈다.
 버전
     v1: UR10e + L자 갈고리 집게(연결부 0.55m), 틈 0.10m, 옆에서 미끄러져 접근, 판을 눕혀 바닥에 놓기
     v2: UR20 근사 모델 + ㄷ자 틀 집게(B안), 틈 0.35m, 앞에서 접근, 볼트·볼트 공간·작업자 영역 추가
+    v3: v2 와 같고 로봇만 Doosan P3020(5축, 공식 URDF 값), 판 무게는 현장 정보(두께 1cm 당 약 4kg → 5cm 판 20kg)
 """
 import argparse
 import json
@@ -52,6 +53,8 @@ VERSIONS = {
         bolts=True,
     ),
 }
+# v3: 로봇을 P3020 으로 (판 20kg + 집게 2.1kg = 22.1kg 가 UR20 허용 20kg 을 넘어서, 12-07)
+VERSIONS["v3"] = dict(VERSIONS["v2"], robot="p3020", plate_kg_per_cm=4.0)
 
 PLATES = [("P6", 0.05), ("P5", 0.05), ("P4", 0.04), ("P3", 0.01), ("P2", 0.04), ("P1", 0.04)]  # 금형 몸체 쪽부터
 PLATE_W, PLATE_H, PLATE_Z = 0.30, 0.20, 1.50

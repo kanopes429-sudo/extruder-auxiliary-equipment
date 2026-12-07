@@ -7,7 +7,7 @@ plan_path.py 가 경로를 만든 뒤 자동으로 부른다. 1회 작업(판 �
     평균·최대 토크: 무게(팔 + 집게 + 들고 있는 판)를 버티는 데 드는 관절 힘 (N·m, 멈춰 있다고 보고 계산)
     한계 대비   : 최대 토크 / 모델의 관절 힘 한계 (UR20 은 추정값이라 참고용)
     일          : Σ |토크| × |돈 각도| (J). 관절이 실제로 한 일의 대략값
-판 무게는 강철 30 × 20cm 판에서 유로·구멍으로 30% 빠진다고 보고 두께로 계산한다.
+판 무게: v2 는 강철 30 × 20cm 판에서 유로·구멍으로 30% 빠진다고 보고, v3 는 현장 정보(두께 1cm 당 약 4kg)로 두께에서 계산한다.
 
     uv run python scripts/metrics.py --compare        # logs/metrics_compare.csv 의 기록을 이름(tag)별로 비교
 """
@@ -17,17 +17,21 @@ from pathlib import Path
 
 import numpy as np
 
+import robots
+
 ROOT = Path(__file__).resolve().parents[1]
-JOINTS = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"]
-JOINT_KO = ["어깨 회전", "어깨 들기", "팔꿈치", "손목1", "손목2", "손목3"]
+# 관절 이름(영문·한글)은 로봇마다 다르다 → robots.R.joints, robots.R.ko
 STEEL, SOLID = 7850.0, 0.70         # kg/m³, 유로·구멍을 뺀 비율
 JITTER = np.radians(2.0)
 PAYLOAD = None                      # 값을 넣으면 모든 판 무게를 이 값(kg)으로 (일반화 시험용)
+KG_PER_CM = None                    # 값이 있으면 판 무게 = 두께(cm) × 이 값 (v3: 현장 정보, 두께 1cm 당 약 4kg)
 
 
 def plate_mass(th):
     if PAYLOAD is not None:
         return float(PAYLOAD)
+    if KG_PER_CM:
+        return KG_PER_CM * th * 100
     return STEEL * 0.30 * 0.20 * th * SOLID
 
 
@@ -52,10 +56,10 @@ def compute(m, d, qadr, dadr, job):
     """프레임마다 중력 토크를 계산 (들고 있는 판 무게는 World.apply 가 집게에 더해 둠)"""
     import mujoco
     W = job.W
-    lim = np.full(6, np.nan)
+    lim = np.full(robots.R.n, np.nan)
     for a in range(m.nu):
         j = m.actuator_trnid[a, 0]
-        for k, jn in enumerate(JOINTS):
+        for k, jn in enumerate(robots.R.joints):
             if j == m.joint(jn).id and m.actuator_forcelimited[a]:
                 lim[k] = m.actuator_forcerange[a, 1]
     sid = m.site("tip").id
@@ -82,10 +86,10 @@ def compute(m, d, qadr, dadr, job):
     dq = np.diff(qs, axis=0)
     cmask = carry[1:] & carry[:-1]                      # 판을 든 채 움직인 칸
     rows = []
-    for k in range(6):
+    for k in range(robots.R.n):
         rev, jit = count_moves(dq[:, k])
         tmax = float(taus[:, k].max())
-        rows.append(dict(joint=JOINT_KO[k], travel_deg=float(np.degrees(np.abs(dq[:, k]).sum())), reversals=rev,
+        rows.append(dict(joint=robots.R.ko[k], travel_deg=float(np.degrees(np.abs(dq[:, k]).sum())), reversals=rev,
                          jitter=jit, tau_mean=float(taus[:, k].mean()), tau_max=tmax,
                          tau_pct=100 * tmax / lim[k] if lim[k] == lim[k] else float("nan"),
                          work_J=float((taus[1:, k] * np.abs(dq[:, k])).sum()),
@@ -142,7 +146,7 @@ def report(m, d, qadr, dadr, job, version, side, tag, quiet=False, write=True):
     return dict(travel=sum(r["travel_deg"] for r in rows), carry_travel=sum(r["carry_travel_deg"] for r in rows),
                 work=sum(r["work_J"] for r in rows), lift_carry_tau=by["어깨 들기"]["carry_tau_mean"],
                 elbow_carry_tau=by["팔꿈치"]["carry_tau_mean"], lift_tau_max=by["어깨 들기"]["tau_max"],
-                tilt_max=ex["tilt_max"], wrist_travel=sum(by[j]["travel_deg"] for j in ("손목1", "손목2", "손목3")))
+                tilt_max=ex["tilt_max"], wrist_travel=sum(r["travel_deg"] for r in rows if r["joint"].startswith("손목")))
 
 
 def compare():
@@ -154,16 +158,17 @@ def compare():
         key = (r["tag"], r["version"], r["side"])
         data.setdefault(key, {})[r["joint"]] = r          # 같은 이름이면 마지막 기록
     keys = list(data)
+    joints = list(dict.fromkeys(j for k in keys for j in data[k]))   # 로봇마다 관절이 달라 기록에 있는 순서대로
     print(f"{'관절':<8}" + "".join(f"{k[0] + ' ' + k[1]:>22}" for k in keys))
     for label, col, fmt in (("이동 합 °", "travel_deg", "{:.0f}"), ("든 채 이동 °", "carry_travel_deg", "{:.0f}"),
                             ("든 채 평균 토크", "carry_tau_mean_Nm", "{:.0f}"), ("방향 바뀜", "reversals", "{}"),
                             ("떨림", "jitter", "{}"), ("최대 토크", "tau_max_Nm", "{:.0f}"), ("일 J", "work_J", "{:.0f}")):
         print(f"\n[{label}]")
-        for j in JOINT_KO:
+        for j in joints:
             vals = [data[k].get(j, {}).get(col, "") for k in keys]
             print(f"{j:<8}" + "".join(f"{(fmt.format(float(v)) if col != 'reversals' and col != 'jitter' else v):>22}" if v else f"{'-':>22}" for v in vals))
     print("\n[구간]")
-    print(f"{'':<8}" + "".join(f"{(data[k][JOINT_KO[0]]['segments_ok'] + '/' + data[k][JOINT_KO[0]]['segments'] + ' OK'):>22}" for k in keys))
+    print(f"{'':<8}" + "".join(f"{(data[k][next(iter(data[k]))]['segments_ok'] + '/' + data[k][next(iter(data[k]))]['segments'] + ' OK'):>22}" for k in keys))
 
 
 if __name__ == "__main__":
