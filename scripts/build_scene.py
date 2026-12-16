@@ -55,7 +55,8 @@ VERSIONS = {
 }
 # v3: 로봇을 P3020 으로 (판 20kg + 집게 2.1kg = 22.1kg 가 UR20 허용 20kg 을 넘어서, 12-07)
 VERSIONS["v3"] = dict(VERSIONS["v2"], robot="p3020", plate_kg_per_cm=4.0,
-                      legs=(0.20, 0.20))   # 받침 다리: 앞뒤(x)로 0.20m, 통로 쪽(y)으로 0.20m 더 뻗음 (12-07, 카트 넘어짐 대책)
+                      legs=(0.20, 0.20),   # 받침 다리: 앞뒤(x)로 0.20m, 통로 쪽(y)으로 0.20m 더 뻗음 (12-07, 카트 넘어짐 대책)
+                      sensors=True)        # 센서 기둥(금형 카메라) + 카트 앞 거치대 카메라 + 카트 윗면 귀퉁이 레이저 스캐너 4대 (12-16, 센서 설계서)
 
 PLATES = [("P6", 0.05), ("P5", 0.05), ("P4", 0.04), ("P3", 0.01), ("P2", 0.04), ("P1", 0.04)]  # 금형 몸체 쪽부터
 PLATE_W, PLATE_H, PLATE_Z = 0.30, 0.20, 1.50
@@ -245,6 +246,19 @@ def bolt_geoms(p, s):
     return out
 
 
+def cam_xml(name, pos, look, fovy):
+    """pos 에서 look 을 바라보는 카메라. MuJoCo 카메라는 자기 -z 방향을 보고 y 가 위"""
+    f = [look[i] - pos[i] for i in range(3)]
+    n = sum(v * v for v in f) ** 0.5
+    f = [v / n for v in f]
+    r = [f[1], -f[0], 0.0]                                   # f × (0,0,1)
+    n = sum(v * v for v in r) ** 0.5
+    r = [v / n for v in r]
+    u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]   # r × f
+    xy = " ".join(f"{v:.4f}" for v in r + u)
+    return f'<camera name="{name}" pos="{pos[0]:.4f} {pos[1]:.4f} {pos[2]:.4f}" xyaxes="{xy}" fovy="{fovy}"/>'
+
+
 def scene_xml(p, s, default, asset, body, actuator, tg):
     rx, ry = p["robot_xy"]
     zx, zy = p["zone_center"]
@@ -274,6 +288,25 @@ def scene_xml(p, s, default, asset, body, actuator, tg):
         dx, dy = p["legs"]
         for k, (sx_, yy) in enumerate(((-1, ry - 0.30), (1, ry - 0.30), (-1, ry + 0.35 + dy), (1, ry + 0.35 + dy))):
             box(f"leg_{k + 1}", (rx + sx_ * (0.40 + dx), s * yy, 0.015), (0.04, 0.04, 0.015), "0.4 0.4 0.4 1")
+    if p.get("sensors"):
+        # 센서 기둥: 카트 뒤(금형 쪽)·통로 쪽. 꼭대기에 금형 세트 카메라. 귀퉁이는 스캐너 자리라 안쪽으로 8cm 들임 (12-16)
+        # 높이 1.25m: 2.1m 로 했더니 금형 쪽으로 뻗은 아래팔이 기둥에 자주 걸려 팔꿈치보다 낮게 (12-07)
+        # 기둥·카메라·스캐너 몸체는 group 3: 센서 광선 계산(sensor_check.py)에서 자기 몸체에 막히지 않게 뺀다 (충돌 검사는 그대로)
+        mx, my, mz = rx - 0.27, s * (ry + 0.22), 1.25
+        env.append(f'<geom name="sensor_mast" type="cylinder" fromto="{mx:.4f} {my:.4f} {p["cart_top"]:.4f} {mx:.4f} {my:.4f} {mz:.4f}" '
+                   f'size="0.03" rgba="0.3 0.3 0.3 1" group="3"/>')
+        env.append(cam_xml("die_cam", (mx, my, mz + 0.05), (0.12, 0.0, PLATE_Z), 58))      # 금형 세트 카메라 (깊이)
+        # 거치대 카메라: 카트 앞면 가운데, 높이 0.50m. 기둥 꼭대기에 두면 D2·D6 이 카트 윗면 모서리에 가려져 옮김 (12-16)
+        env.append(cam_xml("rack_cam", (rx + 0.43, s * ry, 0.50), (zx, s * zy, 0.0), 60))
+        env.append(f'<geom name="rack_cam_body" type="box" pos="{rx + 0.43:.4f} {s * ry:.4f} 0.50" size="0.03 0.05 0.03" '
+                   f'rgba="0.1 0.1 0.1 1" group="3"/>')
+        # 레이저 스캐너 4대: 카트 윗면 네 귀퉁이에 볼트로 고정, 높이 0.66m, 저마다 카트 바깥쪽 270° (12-16)
+        # 어느 통로에 서도, 카트를 돌려 세워도 똑같이 보이게 대칭으로. 카트 모서리를 파지 않아도 됨
+        # 1 = 앞·라인 쪽, 2 = 앞·통로 쪽, 3 = 뒤·라인 쪽, 4 = 뒤·통로 쪽
+        for k, (u, w) in enumerate(((0.35, -0.30), (0.35, 0.30), (-0.35, -0.30), (-0.35, 0.30)), 1):
+            at = f'{rx + u:.4f} {s * (ry + w):.4f} {p["cart_top"] + 0.06:.4f}'
+            env.append(f'<geom name="scanner{k}" type="cylinder" pos="{at}" size="0.04 0.06" rgba="0.9 0.8 0.1 1" group="3"/>')
+            env.append(f'<site name="scanner{k}" pos="{at}" size="0.01" rgba="1 0 0 1"/>')
     if p["place"] == "rack":
         # 칸마다 판 밑면을 받치는 낮은 받침 (판 폭 가운데 20cm 만. 집게 턱·팔은 그 바깥으로 내려감)
         for nm, sx, sy in slots(p, s):

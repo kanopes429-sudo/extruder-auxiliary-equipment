@@ -19,9 +19,16 @@ GRIPPER = ("gripper", "hook_near", "hook_far")
 from robots import BASE_BODIES  # noqa: E402  받침 몸체 이름 (로봇마다 다름)
 
 
+def no_midphase(m):
+    """MuJoCo 의 사전 걸러내기(midphase)를 끈다. 켜 두면 실행 중에 바꾼 것(들고 있는 판, 놓은 판, 볼트 공간, 여유 거리)과
+    닿는 물체를 놓친다. 12-16 확인: 집게가 냉각수조와 4mm 겹치는데 접촉 0 으로 나왔음. 끄면 조금 느려질 뿐 빠짐이 없다"""
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_MIDPHASE
+
+
 class Checker:
     def __init__(self, m, d, qadr, mount_id):
         self.m, self.d, self.qadr, self.mount = m, d, qadr, mount_id
+        no_midphase(m)
         self.robot = np.array([m.body_rootid[m.geom_bodyid[g]] == mount_id for g in range(m.ngeom)])
         # 로봇 쪽 블록에 여유 거리를 주면, MuJoCo 가 그 거리 안에 들어온 물체도 접촉 후보로 알려 준다
         for g in range(m.ngeom):
@@ -40,10 +47,11 @@ class Checker:
             return "zone_bolt"
         return self.gname[g] if self.m.geom_bodyid[g] == 0 else self.bname[g]
 
-    def check(self, q, plate=None, margin=MARGIN_FREE):
+    def check(self, q, plate=None, margin=MARGIN_FREE, touch=()):
         """자세 q 검사. plate = 지금 잡는 판(갈고리와 닿아도 정상).
         반환: (안전한지, 주변 장비까지 최소 거리 mm (없으면 margin), 문제 목록[(부위, 거리 mm)])
           - 로봇 ↔ 주변: 거리 < margin 이면 위험
+          - 들고 있는 판 ↔ touch 에 적은 것(빼내기 시작할 때 바로 뒤 판): 원래 맞닿아 있으므로 실제로 겹칠 때만 위험
           - 로봇 ↔ 로봇: 실제로 겹칠 때만 위험 (팔 부품끼리는 원래 가까이 붙어 있어서)
           - 로봇 ↔ 볼트 공간·작업자 영역(켜져 있을 때): 들어가면 위험"""
         m, d = self.m, self.d
@@ -52,9 +60,9 @@ class Checker:
         mujoco.mj_kinematics(m, d)
         mujoco.mj_collision(m, d)
         self.n_checks += 1
-        return self.classify(plate, margin)
+        return self.classify(plate, margin, touch)
 
-    def classify(self, plate=None, margin=MARGIN_FREE):
+    def classify(self, plate=None, margin=MARGIN_FREE, touch=()):
         """이미 계산된 d.contact 를 분류한다 (mj_forward 나 mj_collision 을 먼저 부른 뒤). 반환은 check 와 같음"""
         m, d = self.m, self.d
         safe, clear, bad = True, margin * 1000, []
@@ -81,6 +89,11 @@ class Checker:
             if b == plate and a in GRIPPER:                   # 잡는 판과 갈고리: 정상
                 continue
             if b == "cart" and a in BASE_BODIES:  # 받침과 카트: 원래 붙어 있음
+                continue
+            if a == "held_plate" and b in touch:              # 바로 뒤 판: 겹칠 때만 위험
+                if dist < 0:
+                    safe = False
+                    bad.append((f"{a}-{b}", dist * 1000))
                 continue
             clear = min(clear, dist * 1000)
             if dist < margin:

@@ -28,7 +28,8 @@
   "legs": [
    0.2,
    0.2
-  ]
+  ],
+  "sensors": true
  },
  "path": {
   "pre": [

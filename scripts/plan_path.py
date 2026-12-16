@@ -439,7 +439,7 @@ class RuleJob(Job):
         self.p = d.site_xpos[sid].copy()
         self.o = quat_of(d.site_xmat[sid].reshape(3, 3))
 
-    def eased_line(self, q, p0, o0, p1, o1, plate, margin_fn):
+    def eased_line(self, q, p0, o0, p1, o1, plate, margin_fn, touch=()):
         """손끝 직선 p0→p1 을 가감속 간격으로 나눠 앞 칸 자세에서 이어 푼다"""
         qadr, dadr, lo, hi, sid = self.ik
         L = float(np.linalg.norm(p1 - p0))
@@ -458,7 +458,7 @@ class RuleJob(Job):
                 out["jump"] += 1
                 out["miss"] = n - i + 1
                 break
-            _, cl, bad = self.ck.check(qn, plate, margin_fn(p))
+            _, cl, bad = self.ck.check(qn, plate, margin_fn(p), touch)
             out["clear"] = min(out["clear"], cl)
             out["bad"] += bad
             out["qs"].append(qn)
@@ -476,8 +476,8 @@ class RuleJob(Job):
             self.q = qs[-1]
         self.sync_pose()
 
-    def straight(self, name, p1, o1, plate):
-        r = self.eased_line(self.q, self.p, self.o, p1, o1, plate, lambda p: MARGIN_FINE)
+    def straight(self, name, p1, o1, plate, touch=()):
+        r = self.eased_line(self.q, self.p, self.o, p1, o1, plate, lambda p: MARGIN_FINE, touch)
         self.commit(name, "직선", [r], plate)
         return r["miss"] == 0
 
@@ -549,8 +549,10 @@ class RuleJob(Job):
         self.bolt_hold(tag, plate, self.q)
         self.st = dict(self.st, carry=plate, removed=self.st["removed"] + [plate])
         self.W.apply(self.st)
-        for w in sp["post"]:
-            self.straight(f"{tag} {w[0]}", at(*w[1:]), dq, plate)
+        order = [n for n, _ in bs.PLATES]
+        behind = order[order.index(plate) - 1] if order.index(plate) else "die"     # 바로 뒤에 맞닿아 있는 판 (P6 은 금형 몸체)
+        for k, w in enumerate(sp["post"]):
+            self.straight(f"{tag} {w[0]}", at(*w[1:]), dq, plate, touch=(behind,) if k == 0 else ())
         # 4) 칸 위로 → 5) 내려놓기 → 6) 칸 위로 복귀
         above = np.array([sx, sy, sp["up_z"]])
         tz = self.place_tip_z(th)
@@ -955,7 +957,9 @@ def run_case(version="v2", side="right", motion="task", plan=None, payload=None,
     mount = m.body("robot_mount").id
     if cart_dx or cart_dy:                              # 카트(로봇 받침 포함) 위치 바꾸기
         m.body_pos[mount] += [cart_dx, cart_dy, 0]
-        m.geom_pos[m.geom("cart").id] += [cart_dx, cart_dy, 0]
+        for g in range(m.ngeom):                        # 카트에 달린 것(다리·기둥·카메라·스캐너)도 함께 옮김
+            if (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith(("cart", "leg_", "sensor_mast", "rack_cam", "scanner")):
+                m.geom_pos[g] += [cart_dx, cart_dy, 0]
     metrics.PAYLOAD = payload
     metrics.KG_PER_CM = info.get("params", {}).get("plate_kg_per_cm")   # v3: 현장 정보(두께 1cm 당 약 4kg)
     plan_s = plan or spec.get("plan", "P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6")

@@ -1,0 +1,13 @@
+﻿side,case,danger_cells,warn_cells,max_unseen_percent
+right,4대 모두,0,0,0.0
+right,1번 고장,24,12,4.3
+right,2번 고장,22,10,3.2
+right,3번 고장,0,0,0.0
+right,4번 고장,0,0,0.0
+right,설비 뒤 최소 거리 m / 반대편으로 나간 거리 m,0.39,0.17,
+left,4대 모두,0,0,0.0
+left,1번 고장,18,13,3.4
+left,2번 고장,21,11,4.9
+left,3번 고장,0,0,0.0
+left,4번 고장,0,0,0.0
+left,설비 뒤 최소 거리 m / 반대편으로 나간 거리 m,0.39,0.18,

@@ -1,0 +1,36 @@
+﻿sensor,target,size_mm,pixels_or_hits,mm_per_pixel,distance_m,visible_or_detected,first_hit
+die_cam,P6 두께,50.0,33.7,1.48,0.97,True,팔 금형 쪽 가림:p_upper / 팔 거치대 쪽 보임
+die_cam,P5 두께,50.0,33.1,1.51,0.97,True,팔 금형 쪽 가림:p_upper / 팔 거치대 쪽 보임
+die_cam,P4 두께,40.0,26.1,1.53,0.98,True,팔 금형 쪽 가림:p_upper / 팔 거치대 쪽 보임
+die_cam,P3 두께,10.0,6.5,1.55,0.98,True,팔 금형 쪽 가림:p_upper / 팔 거치대 쪽 보임
+die_cam,P2 두께,40.0,25.6,1.56,0.99,True,팔 금형 쪽 가림:p_upper / 팔 거치대 쪽 보임
+die_cam,P1 두께,40.0,25.3,1.58,1.00,True,팔 금형 쪽 가림:p_upper / 팔 거치대 쪽 보임
+die_cam,금형 앞 틈,350.0,207.1,1.69,1.06,True,팔 금형 쪽 보임 / 팔 거치대 쪽 가림:p_upper
+rack_cam,D1,,,0.72,0.43,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D2,,,1.27,0.59,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D3,,,1.99,0.74,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D4,,,2.85,0.90,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D5,,,0.72,0.43,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D6,,,1.27,0.59,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D7,,,1.99,0.74,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+rack_cam,D8,,,2.85,0.90,True,팔 금형 쪽 보임 / 팔 거치대 쪽 보임
+scanner 1번,틈 안 (볼트 해체),,50,,0.65,True,
+scanner 2번,틈 안 (볼트 해체),,1,,1.25,False,
+scanner 3번,틈 안 (볼트 해체),,53,,0.77,True,
+scanner 4번,틈 안 (볼트 해체),,0,,,False,
+scanner 1번,카트 쪽 통로,,44,,0.94,True,
+scanner 2번,카트 쪽 통로,,72,,0.54,True,
+scanner 3번,카트 쪽 통로,,0,,,False,
+scanner 4번,카트 쪽 통로,,38,,1.22,True,
+scanner 1번,반대편 통로 대기,,19,,1.85,True,
+scanner 2번,반대편 통로 대기,,0,,,False,
+scanner 3번,반대편 통로 대기,,0,,,False,
+scanner 4번,반대편 통로 대기,,0,,,False,
+scanner 1번,거치대 앞 (판 6장),,42,,1.05,True,
+scanner 2번,거치대 앞 (판 6장),,42,,1.05,True,
+scanner 3번,거치대 앞 (판 6장),,0,,,False,
+scanner 4번,거치대 앞 (판 6장),,0,,,False,
+scanner 1번,카트 바로 뒤,,0,,,False,
+scanner 2번,카트 바로 뒤,,0,,,False,
+scanner 3번,카트 바로 뒤,,100,,0.32,True,
+scanner 4번,카트 바로 뒤,,100,,0.32,True,

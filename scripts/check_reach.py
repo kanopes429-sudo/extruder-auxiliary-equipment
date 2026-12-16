@@ -67,6 +67,7 @@ class Plates:
 
     def __init__(self, m):
         self.m = m
+        m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_MIDPHASE   # 판을 옮기거나 켜고 끄면 접촉을 놓쳐서 끔 (collision.no_midphase 참고)
         self.ids = {n: m.geom(n).id for n in REMOVE_ORDER}
         self.rgba0 = {n: m.geom_rgba[g].copy() for n, g in self.ids.items()}
         self.ct0 = {n: (m.geom_contype[g], m.geom_conaffinity[g]) for n, g in self.ids.items()}

@@ -195,6 +195,18 @@
     <geom name="leg_2" type="box" pos="0.8000 0.5500 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
     <geom name="leg_3" type="box" pos="-0.4000 1.4000 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
     <geom name="leg_4" type="box" pos="0.8000 1.4000 0.0150" size="0.0400 0.0400 0.0150" rgba="0.4 0.4 0.4 1" />
+    <geom name="sensor_mast" type="cylinder" fromto="-0.0700 1.0700 0.6000 -0.0700 1.0700 1.2500" size="0.03" rgba="0.3 0.3 0.3 1" group="3"/>
+    <camera name="die_cam" pos="-0.0700 1.0700 1.3000" xyaxes="-0.9846 -0.1748 0.0000 -0.0316 0.1782 0.9835" fovy="58"/>
+    <camera name="rack_cam" pos="0.6300 0.8500 0.5000" xyaxes="0.0000 -1.0000 0.0000 0.7286 0.0000 0.6849" fovy="60"/>
+    <geom name="rack_cam_body" type="box" pos="0.6300 0.8500 0.50" size="0.03 0.05 0.03" rgba="0.1 0.1 0.1 1" group="3"/>
+    <geom name="scanner1" type="cylinder" pos="0.5500 0.5500 0.6600" size="0.04 0.06" rgba="0.9 0.8 0.1 1" group="3"/>
+    <site name="scanner1" pos="0.5500 0.5500 0.6600" size="0.01" rgba="1 0 0 1"/>
+    <geom name="scanner2" type="cylinder" pos="0.5500 1.1500 0.6600" size="0.04 0.06" rgba="0.9 0.8 0.1 1" group="3"/>
+    <site name="scanner2" pos="0.5500 1.1500 0.6600" size="0.01" rgba="1 0 0 1"/>
+    <geom name="scanner3" type="cylinder" pos="-0.1500 0.5500 0.6600" size="0.04 0.06" rgba="0.9 0.8 0.1 1" group="3"/>
+    <site name="scanner3" pos="-0.1500 0.5500 0.6600" size="0.01" rgba="1 0 0 1"/>
+    <geom name="scanner4" type="cylinder" pos="-0.1500 1.1500 0.6600" size="0.04 0.06" rgba="0.9 0.8 0.1 1" group="3"/>
+    <site name="scanner4" pos="-0.1500 1.1500 0.6600" size="0.01" rgba="1 0 0 1"/>
     <geom name="rack_D1" type="box" pos="0.7375 0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
     <geom name="rack_D2" type="box" pos="0.9625 0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
     <geom name="rack_D3" type="box" pos="1.1875 0.6750 0.0125" size="0.0500 0.1000 0.0125" rgba="0.55 0.45 0.35 1" />
