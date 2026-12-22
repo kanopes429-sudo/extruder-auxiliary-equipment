@@ -1,4 +1,4 @@
-"""판정 함수 테스트. 요구사항 표(docs/requirements.md)의 숫자를 그대로 확인한다."""
+"""판정 함수 테스트. 요구사항 표(docs/day08/requirements_day08.md)의 숫자를 그대로 확인한다."""
 import sys
 from pathlib import Path
 

@@ -4,21 +4,21 @@
 
 | ID | 산출물 | 실무 명칭 | 스테이지 | 작성 | 검토 | 상태 | 버전 | 파일 |
 |---|---|---|---|---|---|---|---|---|
-| D01 | 문제 정의서 | Problem Statement | 01 | 강민구 | — | 작성 | v2.3 | docs/problem.md |
-| D02 | 팀 차터 | Project Charter | 01 | 강민구 | — | 작성 | v1.2 | docs/charter.md |
-| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 작성 | v0.9 | docs/requirements.md |
-| D04 | 시험 시나리오·추적표 | Test Scenarios / Traceability Matrix | 02 | 강민구 | — | 작성 | v0.5 | docs/tests.md |
+| D01 | 문제 정의서 | Problem Statement | 01 | 강민구 | — | 작성 | v2.3 | docs/day05/problem_day05.md |
+| D02 | 팀 차터 | Project Charter | 01 | 강민구 | — | 작성 | v1.2 | docs/day05/charter_day05.md |
+| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 작성 | v0.9 | docs/day07/requirements_day07.md |
+| D04 | 시험 시나리오·추적표 | Test Scenarios / Traceability Matrix | 02 | 강민구 | — | 작성 | v0.5 | docs/day07/tests_day07.md |
 | D05 | 계획·WBS·위험 목록 | Project Plan / Risk Register | 02 | 강민구 | — | – | – | – |
-| D06 | 시스템 구조 | System Architecture / ICD | 03 | 강민구 | — | 초안 | v0.8 | docs/architecture.md |
-| D07 | 장면 구성표 | BOM 대응 | 03 | 강민구 | — | 초안 | v0.8 | docs/scene.md |
-| D08 | 안전 개념 | Safety Concept | 03 | 강민구 | — | 초안 | v0.8 | docs/architecture.md |
-| 설계① | 기능 분해서 | Functional Decomposition | 03 | 강민구 | — | 작성 | v0.6 | docs/functions.md |
-| 설계② | 개념 설계서 | Concept Design | 03 | 강민구 | — | 작성 | v0.5 | docs/concept.md |
-| 설계③ | 기구 설계서 | Mechanical Design / Reach Study | 03 | 강민구 | — | 작성 | v0.3 | docs/mechanism.md |
-| 환경 | 개발 환경 명세 | Development Environment | 03 | 강민구 | — | 작성 | v0.4 | docs/env.md |
-| 설계④ | 구동·전기 확인서 | Drive & Electrical Design | 03 | 강민구 | — | 초안 | v0.2 | docs/drive.md |
-| 설계⑤ | 센서 설계서 | Sensor Design | 03 | 강민구 | — | 초안 | v0.1 | docs/sensors.md |
-| 설계⑥ | 부품 목록 | Bill of Materials (BOM) | 03 | 강민구 | — | 초안 | v0.1 | docs/bom.md |
+| D06 | 시스템 구조 | System Architecture / ICD | 03 | 강민구 | — | 초안 | v0.8 | docs/day07/architecture_day07.md |
+| D07 | 장면 구성표 | BOM 대응 | 03 | 강민구 | — | 초안 | v0.8 | docs/day07/scene_day07.md |
+| D08 | 안전 개념 | Safety Concept | 03 | 강민구 | — | 초안 | v0.8 | docs/day07/architecture_day07.md |
+| 설계① | 기능 분해서 | Functional Decomposition | 03 | 강민구 | — | 작성 | v0.6 | docs/day07/functions_day07.md |
+| 설계② | 개념 설계서 | Concept Design | 03 | 강민구 | — | 작성 | v0.5 | docs/day07/concept_day07.md |
+| 설계③ | 기구 설계서 | Mechanical Design / Reach Study | 03 | 강민구 | — | 작성 | v0.3 | docs/day07/mechanism_day07.md |
+| 환경 | 개발 환경 명세 | Development Environment | 03 | 강민구 | — | 작성 | v0.4 | docs/day07/env_day07.md |
+| 설계④ | 구동·전기 확인서 | Drive & Electrical Design | 03 | 강민구 | — | 초안 | v0.2 | docs/day07/drive_day07.md |
+| 설계⑤ | 센서 설계서 | Sensor Design | 03 | 강민구 | — | 초안 | v0.1 | docs/day07/sensors_day07.md |
+| 설계⑥ | 부품 목록 | Bill of Materials (BOM) | 03 | 강민구 | — | 초안 | v0.1 | docs/day07/bom_day07.md |
 
 상태: 초안 → 작성 → 검토 → 승인 (초안: 근거가 다 갖춰지지 않아 고칠 것이 예정된 상태)
 

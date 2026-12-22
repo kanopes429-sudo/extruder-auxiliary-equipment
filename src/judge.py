@@ -1,6 +1,6 @@
 """한 판(판 6장 처리) 결과를 받아 요구사항 통과 여부를 판정한다.
 
-관련: docs/requirements.md  R-01, R-02, R-03(Must), R-04, R-06, R-07(안전)
+관련: docs/day08/requirements_day08.md  R-01, R-02, R-03(Must), R-04, R-06, R-07(안전)
 """
 
 PLATE_COUNT = 6           # R-01 판 장수

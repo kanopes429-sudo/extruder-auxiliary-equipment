@@ -1,4 +1,4 @@
-"""장면 배치도 2장: 전체 배치(scene_layout.png), 틈 확대(scene_gap.png). docs/scene.md 3장 값(v0.5, 장면 v2) 기준.
+"""장면 배치도 2장: 전체 배치(scene_layout.png), 틈 확대(scene_gap.png). docs/day07/scene_day07.md 3장 값(v0.5, 장면 v2) 기준.
 
     uv run python docs/img/scene_layout.py
 """

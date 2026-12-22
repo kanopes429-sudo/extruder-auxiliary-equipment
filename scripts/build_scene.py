@@ -1,6 +1,6 @@
 """기구 확인용 장면 파일 만들기.
 
-docs/mechanism.md 치수 표의 값으로 scenes/scene_<버전>_<통로>.xml 과
+docs/day07/mechanism_day07.md 치수 표의 값으로 scenes/scene_<버전>_<통로>.xml 과
 scenes/targets_<버전>_<통로>.json 을 만든다.
 MuJoCo 없이 파이썬 표준 라이브러리만으로 돈다.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "scenes"
 
-# ---- 치수 표 (docs/mechanism.md 와 같게 유지) ----
+# ---- 치수 표 (docs/day07/mechanism_day07.md 와 같게 유지) ----
 VERSIONS = {
     "v1": dict(
         robot="ur10e",
