@@ -1,35 +1,31 @@
-"""한 판(판 6장 처리) 결과를 받아 요구사항 통과 여부를 판정한다.
+"""모드 1(짐 옮기기) 한 판의 결과를 받아 요구사항 통과 여부를 판정한다.
 
-관련: docs/day08/requirements_day08.md  R-01, R-02, R-03(Must), R-04, R-06, R-07(안전)
+관련: docs/day03/requirements_day03_v1.md  R-01, R-05 ~ R-09
+모드 2(R-11, R-12) 판정은 모드 1을 완성한 뒤 더한다.
 """
 
-PLATE_COUNT = 6           # R-01 판 장수
-MAX_TIME_PER_PLATE = 40.0 # R-03 판당 시간 상한 (s)
+ITEM_COUNT = 6            # R-06 옮길 물건 수 (검증 작업: 금형 판 6장)
+MAX_TIME_PER_ITEM = 40.0  # R-07 물건당 시간 상한 (s)
 
 
 def judge(result: dict) -> dict:
-    """result를 받아 항목별 통과 여부를 돌려준다.
+    """result를 받아 항목별 통과 여부를 돌려준다. 빠진 값이 있으면 그 항목은 불합격이다.
 
     result 키:
-        placed_in_order       순서대로 놓인 판 수 (개)
-        dropped               낙하 수 (개)
-        max_time_per_plate    판당 걸린 시간 중 최댓값 (s)
-        moves_in_protect_zone 보호 구역 안 팔 이동 횟수 (회)
-        early_unbolt_signal   집게 체결 확인 전 '볼트 해체 가능' 표시 횟수 (회)
-        early_pull            분리 완료 전 빼내기 횟수 (회)
+        dropped                 떨어뜨린 수 (개)
+        safety_violations       안전 절차를 어긴 횟수 (회)
+        delivered               지정한 물건을 지정한 자리에 옮긴 수 (개). 잘못 고른 물건은 세지 않는다
+        max_time_per_item       물건당 로봇이 움직인 시간 중 최댓값 (s)
+        early_grip_notice       잡기 확인 전 '잡았음' 알림 횟수 (회)
+        moves_before_command    진행 지시 전에 옮긴 횟수 (회)
     """
-    r01 = result["placed_in_order"] == PLATE_COUNT
-    r02 = result["dropped"] == 0
-    r03 = result["max_time_per_plate"] <= MAX_TIME_PER_PLATE
-    safety = (
-        result["moves_in_protect_zone"] == 0
-        and result["early_unbolt_signal"] == 0
-        and result["early_pull"] == 0
-    )
-    return {
-        "R-01": r01,
-        "R-02": r02,
-        "R-03": r03,
-        "safety": safety,
-        "pass": r01 and r02 and r03 and safety,
+    max_time = result.get("max_time_per_item")
+    checks = {
+        "R-01": result.get("dropped") == 0,
+        "R-05": result.get("safety_violations") == 0,
+        "R-06": result.get("delivered") == ITEM_COUNT,
+        "R-07": max_time is not None and max_time <= MAX_TIME_PER_ITEM,
+        "R-08": result.get("early_grip_notice") == 0,
+        "R-09": result.get("moves_before_command") == 0,
     }
+    return {**checks, "pass": all(checks.values())}
