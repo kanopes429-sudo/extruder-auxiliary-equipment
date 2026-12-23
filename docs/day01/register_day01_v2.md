@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | D01 | 문제 정의서 | Problem Statement | 01 | 강민구 | — | 2 | 초안 | v3.0 | [problem_day02_v3](../day02/problem_day02_v3.md) | [problem_day05](../day05/problem_day05.md) (v2.3) |
 | D02 | 팀 차터 | Project Charter | 01 | 강민구 | — | 1 | 초안 | v2.1 | [charter_day01_v2](charter_day01_v2.md) | [charter_day05](../day05/charter_day05.md) (v1.2) |
-| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 3 | 다시 쓸 예정 | – | – | [requirements_day08](../day08/requirements_day08.md) (v0.10) |
+| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 3 | 초안 | v1.0 | [requirements_day03_v1](../day03/requirements_day03_v1.md) | [requirements_day08](../day08/requirements_day08.md) (v0.10) |
 | D04 | 시험 시나리오·추적표 | Test Scenarios / Traceability Matrix | 02 | 강민구 | — | 5 | 다시 쓸 예정 | – | – | [tests_day07](../day07/tests_day07.md) (v0.5) |
 | D05 | 계획·WBS·위험 목록 | Project Plan / Risk Register | 02 | 강민구 | — | 8 | 없음 | – | – | 없음 |
 | D06 | 시스템 구조 | System Architecture / ICD | 03 | 강민구 | — | 4 | 다시 쓸 예정 | – | – | [architecture_day08](../day08/architecture_day08.md) (v0.9) |
@@ -23,4 +23,5 @@
 |---|---|---|---|---|
 | v0.1 \~ v0.12 | 2026-11-25 \~ 12-16 | 92e8b8e \~ 2895ec0 | 금형 판 교체 전용 컨셉의 목록 | [v0.1](register_day01.md), [v0.12](../day07/register_day07.md) |
 | v2.0 | 2026-12-23 | 8503558 | D01\~D08을 새 컨셉 반영 여부로 다시 정리 | 팀 차터 v2.0 |
-| v2.0 유지 | 2026-12-23 | 다음 버전에 기록 | D01 문제 정의서 v3.0, D02 팀 차터 v2.1 반영 | 2일차 재검토 |
+| v2.0 유지 | 2026-12-23 | 4b51fb4 | D01 문제 정의서 v3.0, D02 팀 차터 v2.1 반영 | 2일차 재검토 |
+| v2.0 유지 | 2026-12-23 | 다음 버전에 기록 | D03 요구사항 명세 v1.0 반영 | 3일차 재검토 |
