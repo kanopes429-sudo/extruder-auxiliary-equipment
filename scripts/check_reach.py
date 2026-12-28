@@ -283,6 +283,10 @@ def hit_text(hit, table=KO):
     """['forearm_link-cart', ...] → '아래팔-카트, ...' (같은 것은 한 번만)"""
     out = []
     for h in hit:
+        if "-" not in h:                 # 부딪힘이 아닌 실패 이유 (못 닿음 등)
+            if h not in out:
+                out.append(h)
+            continue
         a, b = h.split("-", 1)
         s = f"{table.get(a, a)}-{table.get(b, b)}"
         if s not in out:

@@ -66,6 +66,14 @@ VERSIONS["v4"] = dict(VERSIONS["v3"], wrist_cam=(-0.05, 0.09, 0.035, 20),   # �
                       sensors="lidar",   # 카트에는 3D 라이다 2대만. 금형·거치대 카메라, 기둥, 스캐너 4대는 뺌 (12-28)
                       mode2=dict(stack=(("P1", "D6"), ("P2", "D7")),        # 처음 쌓인 판과 칸
                                  later="P3", later_xy=(2.00, 0.85)))        # 나중에 더할 판이 기다리는 곳 (로봇이 쓰지 않는 자리)
+# v5: 거치대 없이 맨바닥에 놓기 (12-28, docs/day06/mechanism_day06_v1.md). 모드 1 만
+#   놓을 곳은 작업자가 가리킨 지점 하나(x, y)로 받는다. 판 방향과 놓는 각도는 plan_path.py 가 그때 정한다
+#   spots = 6장을 이어서 놓아 볼 때 쓰는 시험용 지점 (x, y m). 다른 지점은 --plan P1:1.21/-0.83 처럼 준다
+VERSIONS["v5"] = dict(VERSIONS["v4"], place="lay", mode2=None,
+                      lay_deg=85, thin_deg=80,       # 가장 많이 눕히는 각도 °: 보통 / 1cm 판
+                      lay_load=0.8,                  # 손목 꺾기 힘이 한계의 이 비율에 닿으면 거기서 멈추고 놓음 (임의로 정한 값)
+                      spots=dict(right=((1.91, -0.79), (1.87, -1.24), (1.59, -1.13), (1.60, -0.64), (1.30, -1.03), (1.30, -0.64)),
+                                 left=((1.85, 1.20), (1.91, 0.76), (1.61, 0.81), (1.58, 1.18), (1.28, 1.15), (1.21, 0.70))))
 
 PLATES = [("P6", 0.05), ("P5", 0.05), ("P4", 0.04), ("P3", 0.01), ("P2", 0.04), ("P1", 0.04)]  # 금형 몸체 쪽부터
 PLATE_W, PLATE_H, PLATE_Z = 0.30, 0.20, 1.50
@@ -179,7 +187,7 @@ def hand_R(p, s, where):
             return [[-1, 0, 0], [0, 0, 1], [0, 1, 0]] if s < 0 else [[-1, 0, 0], [0, 0, -1], [0, -1, 0]]
         return [[0, -1, 0], [0, 0, 1], [-1, 0, 0]] if s < 0 else [[0, 1, 0], [0, 0, -1], [-1, 0, 0]]
     # B: 금형 쪽 = 집게 x 는 -세계x, y 는 세계 y, z 는 아래
-    if where == "die" or p["place"] == "rack":
+    if where == "die" or p["place"] in ("rack", "lay"):
         return [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]
     # stand: 판을 눕힘 → 집게 x(두께) = 아래, y = 세계 y, z = 세계 +x (손목이 판 옆에)
     return [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]
@@ -191,6 +199,8 @@ def place_z(p, th):
         return th + 0.01
     if p["place"] == "rack":
         return p["rack_h"] + 0.006 + PLATE_H / 2         # 판 밑면이 거치대 받침 위 6mm
+    if p["place"] == "lay":
+        return th + PLATE_H / 2 + 0.35                       # 자리 위에 세워 든 높이 (눕히는 동작은 plan_path.py)
     return p["stand_h"] + th + 0.005
 
 
@@ -207,9 +217,18 @@ def path_spec(p, s):
     # v2 는 카트 모서리에 붙은 D1·D5 를 쓰지 않음 (내려갈 때 아래팔·손목이 카트에 닿음, 12-03 확인)
     plan = ("P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6" if p["gripper"] == "L"
             else "P1:D4,P2:D3,P3:D2,P4:D8,P5:D7,P6:D6")
+    if p["place"] == "lay":
+        plan = "P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6"
     return dict(pre=pre, post=post, up_z=0.90 if p["place"] == "floor" else 0.60, plan=plan,
                 place=p["place"], stand_h=p.get("stand_h", 0.0), rack_h=p.get("rack_h", 0.0), plate_h=PLATE_H,
-                die_R=hand_R(p, s, "die"), place_R=hand_R(p, s, "place"), bolts=p["bolts"])
+                die_R=hand_R(p, s, "die"), place_R=hand_R(p, s, "place"), bolts=p["bolts"],
+                **(dict(spots={nm: [x, y] for nm, x, y in lay_spots(p, s)}, lay_deg=p["lay_deg"],
+                        thin_deg=p["thin_deg"], lay_load=p["lay_load"]) if p["place"] == "lay" else {}))
+
+
+def lay_spots(p, s):
+    """맨바닥 시험용 지점 (이름, x, y)"""
+    return [(f"D{k}", *v) for k, v in enumerate(p["spots"]["right" if s < 0 else "left"], 1)]
 
 
 def slots(p, s):
@@ -235,6 +254,10 @@ def targets(p, s):
         for k, (nm, dx, dy, dz) in enumerate(sp["post"]):
             t.append(dict(name=f"{'BC'[k]}{tag} {pl} {nm}", func="F-09" if k == 0 else "F-12",
                           pos=[xf + dx, dy, PLATE_Z + dz], R=die_R))
+    if p["place"] == "lay":
+        for nm, x, y in lay_spots(p, s):
+            t.append(dict(name=f"{nm} 바닥 자리", func="F-20", pos=[x, y, place_z(p, 0.05)], R=place_R))
+        return t
     for nm, x, y in slots(p, s):
         t.append(dict(name=f"{nm} 바닥 칸", func="F-15", pos=[x, y, place_z(p, 0.05)], R=place_R))
     return t
@@ -311,7 +334,13 @@ def scene_xml(p, s, default, asset, body, actuator, tg, mode2=False):
     for sg, nm in ((1, "neighbor_B"), (-1, "neighbor_A")):
         box(nm, (0.55, sg * 2.40, 0.85), (3.75, 0.45, 0.85), "0.85 0.85 0.85 1")
     box("cart", (rx, s * ry, p["cart_top"] / 2), (0.40, 0.35, p["cart_top"] / 2), "0.72 0.88 0.69 1")
-    box("zone", (zx, s * zy, 0.0025), (0.45, 0.35, 0.0025), "1 0.96 0.76 1", 'contype="0" conaffinity="0"')
+    if p["place"] == "lay":
+        # 가리킨 지점 표시 (보이기만 함)
+        for nm, sx, sy in lay_spots(p, s):
+            box(f"spot_{nm}", (sx, sy, 0.001), (0.03, 0.03, 0.001), "0.9 0.15 0.15 1",
+                'contype="0" conaffinity="0"')
+    else:
+        box("zone", (zx, s * zy, 0.0025), (0.45, 0.35, 0.0025), "1 0.96 0.76 1", 'contype="0" conaffinity="0"')
     if p.get("legs"):
         # 받침 다리: 카트를 세운 뒤 내림. 라인 쪽은 냉각수조에 막혀 카트 가장자리 그대로, 통로 쪽과 앞뒤로만 뻗음
         dx, dy = p["legs"]

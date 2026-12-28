@@ -78,7 +78,7 @@ def compute(m, d, qadr, dadr, job):
         qs.append(np.array(q))
         taus.append(d.qfrc_bias[dadr].copy())
         carry.append(st["carry"] is not None)
-        if st["carry"] is not None and ref is not None:
+        if st["carry"] is not None and ref is not None and not st.get("laying"):
             z = d.site_xmat[sid].reshape(3, 3)[:, 2]
             tilt.append(np.degrees(np.arccos(np.clip(z @ ref, -1, 1))))
     W.apply(dict(removed=[], carry=None, placed={}))

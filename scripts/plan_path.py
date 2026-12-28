@@ -45,6 +45,9 @@ TILT_LIMIT_DEG = 2.0  # 판을 든 동안 기둥 기울기 기준 ° (R-09). 넘
 JITTER_AMP = 0.02    # 이보다 작은 폭으로 방향이 바뀌었다 돌아오면 '떨림' rad
 SEAT = 0.006         # 거치대: 판 밑면이 받침 위 6mm 인 곳에서 이만큼 더 내려 받침에 얹음 m
 BACK = 0.035         # 거치대: 판을 놓은 뒤 집게를 앞(+x)으로 물려 밑면 턱을 판 밑에서 빼는 거리 m (12-23)
+LAY_TILT = 25.0      # 맨바닥: 아래 모서리를 바닥에 대기 전에 기울이는 각도 ° (집게 턱이 바닥에 안 닿게, 12-28)
+LAY_THIN = 0.02      # 맨바닥: 이보다 얇은 판은 모서리를 대지 않고 공중에서 눕힘 m (집게가 바닥에 부딪힘)
+LAY_HOLD = 75        # 맨바닥: 집게를 천천히 푸는 시간 (칸 수, 1칸 0.02초 = 1.5초)
 ESCAPE = 0.30        # 빈 공간 이동의 출발·도착 근처(관절 0.3rad 안)는 5mm 여유로 검사 (좁은 곳에서 빠져나오기)
 
 
@@ -153,7 +156,7 @@ def branch_text(q):
 
 
 def snap(st):
-    return dict(removed=list(st["removed"]), carry=st["carry"], zones=st.get("zones"),
+    return dict(removed=list(st["removed"]), carry=st["carry"], zones=st.get("zones"), laying=st.get("laying"),
                 placed={k: (np.array(v[0]), np.array(v[1])) for k, v in st["placed"].items()})
 
 
@@ -258,7 +261,7 @@ class Job:
     def carry_tilt(self, qs):
         """판을 들고 있으면, 프레임 중 기둥이 수직에서 가장 많이 기운 각도(°). 안 들고 있거나 손 방향이 바뀌는 버전(v1)은 0"""
         zd, zp = np.array(self.spec["die_R"])[:, 2], np.array(self.spec["place_R"])[:, 2]
-        if self.st["carry"] is None or not np.allclose(zd, zp) or len(qs) == 0:
+        if self.st["carry"] is None or self.st.get("laying") or not np.allclose(zd, zp) or len(qs) == 0:
             return 0.0
         d, sid, worst = self.d, self.ik[4], 0.0
         for q in qs:
@@ -537,7 +540,10 @@ class RuleJob(Job):
                 break
         th = dict(bs.PLATES)[plate]
         z = bs.PLATE_Z
-        sx, sy, _ = next(t for t in self.tg if t["name"].split()[0] == slot)["pos"]
+        if self.spec["place"] == "lay":
+            sx, sy = self.spot(slot)
+        else:
+            sx, sy, _ = next(t for t in self.tg if t["name"].split()[0] == slot)["pos"]
         tag = f"{plate}→{slot}"
         dq, fq, sp = self.die_q, self.floor_q, self.spec
         at = lambda dx, dy, dz: np.array([xf + dx, dy, z + dz])
@@ -560,6 +566,8 @@ class RuleJob(Job):
         behind = order[order.index(plate) - 1] if order.index(plate) else "die"     # 바로 뒤에 맞닿아 있는 판 (P6 은 금형 몸체)
         for k, w in enumerate(sp["post"]):
             self.straight(f"{tag} {w[0]}", at(*w[1:]), dq, plate, touch=(behind,) if k == 0 else ())
+        if sp["place"] == "lay":
+            return self.lay_down(tag, plate, slot, th)
         # 4) 칸 위로 → 5) 내려놓기 (거치대는 받침에 얹기) → 6) 집게를 물려 칸 위로 복귀
         above = np.array([sx, sy, sp["up_z"]])
         tz = self.place_tip_z(th)
@@ -582,12 +590,153 @@ class RuleJob(Job):
             above = above + np.array([BACK, 0, 0])
         self.straight(f"{tag} 칸 위로 복귀", above, fq, plate)
 
+    # ---- 맨바닥에 눕혀 놓기 (v5)
+    def spot(self, slot):
+        """놓을 지점 x, y: 시험용 지점 이름(D1) 또는 가리킨 좌표("1.21/-0.83")"""
+        if slot in self.spec["spots"]:
+            return self.spec["spots"][slot]
+        return [float(v) for v in slot.split("/")]
+
+    def lay_yaw(self, x, y):
+        """가리킨 지점에서 판이 눕는 방향 (rad). 팔이 어깨 축에서 옆으로 어긋나 있어 지점마다 방향이 하나로 정해진다"""
+        if not hasattr(self, "arm_side"):
+            m, d, qadr, sid = self.m, self.d, self.ik[0], self.ik[4]
+            d.qpos[:] = 0
+            mujoco.mj_kinematics(m, d)
+            j1, j2 = m.joint(robots.R.joints[0]).id, m.joint(robots.R.joints[1]).id
+            self.arm_base = d.xanchor[j1][:2].copy()
+            self.arm_side = abs(float((d.site_xpos[sid] - d.xanchor[j1]) @ d.xaxis[j2]))
+        dx, dy = x - self.arm_base[0], y - self.arm_base[1]
+        return float(np.arctan2(dy, dx) - np.arcsin(self.arm_side / np.hypot(dx, dy)))
+
+    def lay_pose(self, slot, th, deg, up):
+        """기울기 deg, 판 아래 모서리 높이 up 일 때 손끝 위치·자세. 판 앞면이 바깥, 뒷면이 바닥 쪽으로 눕는다"""
+        x, y = self.spot(slot)
+        a, r = self.lay_yaw(x, y), np.radians(deg)
+        u = np.array([np.cos(a), np.sin(a), 0.0])
+        edge = np.array([x, y, up]) + u * self.spec["plate_h"] / 2
+        ax = -np.cos(r) * u - np.array([0, 0, np.sin(r)])        # 집게 x: 앞면 → 뒷면
+        az = np.sin(r) * u - np.array([0, 0, np.cos(r)])         # 집게 z: 손목 → 턱
+        R = np.stack([ax, np.cross(az, ax), az], axis=1)
+        return edge - ax * th - az * self.spec["plate_h"] / 2, quat_of(R)
+
+    def lay_move(self, name, slot, th, a, b, plate, touch=()):
+        """(기울기 °, 모서리 높이 m) a → b 를 가감속으로. 모서리의 x·y 는 고정하고 칸마다 이어 푼다"""
+        qadr, dadr, lo, hi, sid = self.ik
+        n = max(8, int(np.ceil(abs(b[0] - a[0]) / 1.5)), int(np.ceil(abs(b[1] - a[1]) / STEP * 1.5)))
+        q, out = self.q, dict(qs=[], miss=0, bad=[], clear=MARGIN_FREE * 1000, jump=0)
+        for i in range(1, n + 1):
+            w = 0.5 - 0.5 * np.cos(np.pi * i / n)
+            p, o = self.lay_pose(slot, th, a[0] + w * (b[0] - a[0]), a[1] + w * (b[1] - a[1]))
+            qn, pe, re_ = solve_ik(self.m, self.d, qadr, dadr, lo, hi, sid, p, o, q, iters=150)
+            qn = unwrap(qn, q, lo, hi)
+            if not (pe < POS_OK_MM and re_ < ROT_OK_DEG) or np.abs(qn - q).max() > 0.25:
+                out["miss"] = n - i + 1
+                break
+            _, cl, bad = self.ck.check(qn, plate, MARGIN_FINE, touch)
+            out["clear"] = min(out["clear"], cl)
+            out["bad"] += bad
+            out["qs"].append(qn)
+            q = qn
+        self.commit(name, "눕히기", [out], plate)
+        return out["miss"] == 0
+
+    def release_angle(self, slot, th):
+        """기울이면서 손목 꺾기 힘을 보다가, 한계(× lay_load)를 넘기 직전 각도에서 멈춘다. 끝까지 괜찮으면 lay_deg.
+        실제 로봇은 센서로 잰 힘을 쓴다. 여기서는 장면의 판 무게로 계산한 중력 토크로 대신한다 (바닥 받침은 빼고 셈)"""
+        qadr, dadr, lo, hi, sid = self.ik
+        m, d, k = self.m, self.d, 3                              # k: 손목 꺾기 (robots.R.joints 순서)
+        aid = next(a for a in range(m.nu) if m.actuator_trnid[a, 0] == m.joint(robots.R.joints[k]).id)
+        limit = m.actuator_forcerange[aid, 1] * self.spec["lay_load"]
+        q, best = self.q, LAY_TILT
+        for deg in np.arange(0, self.spec["lay_deg"] + 0.1, 0.5):
+            p, o = self.lay_pose(slot, th, deg, 0.05)
+            q, _, _ = solve_ik(m, d, qadr, dadr, lo, hi, sid, p, o, q, iters=150)
+            d.qpos[:] = 0
+            d.qpos[qadr] = q
+            d.qvel[:] = 0
+            mujoco.mj_forward(m, d)
+            if deg > LAY_TILT and abs(d.qfrc_bias[dadr[k]]) > limit:
+                break
+            best = max(best, float(deg))
+        self.sync_pose()
+        return best
+
+    def can_place(self, plate, slot):
+        """잡기 전에: 가리킨 곳에서 눕혀 놓고 물러나는 동작이 끝까지 되는지 미리 풀어 본다 (지금 팔 모양 그대로)"""
+        keep = (self.q, self.st, self.segs, self.frames)
+        th, ok = dict(bs.PLATES)[plate], False
+        self.st = dict(self.st, carry=plate, removed=self.st["removed"] + [plate], laying=True)
+        self.W.apply(self.st)
+        p, o = self.lay_pose(slot, th, 0, 0.35)
+        safe, _ = ik_candidates(self.m, self.d, self.ik, self.ck, p, o, self.q, self.seeds, plate, MARGIN_FINE)
+        for q in [q for q in safe if branch(q) == branch(keep[0])][:3]:
+            self.q, self.segs, self.frames = q, [], [(q, snap(self.st), -1)]
+            steps, _ = self.lay_steps(slot, th)
+            if all(self.lay_move("미리 보기", slot, th, a, b, plate, touch) for _, a, b, touch in steps) \
+                    and not any(sg["bad"] for sg in self.segs):
+                ok = True
+                break
+        self.q, self.st, self.segs, self.frames = keep
+        self.W.apply(self.st)
+        self.sync_pose()
+        return ok
+
+    def lay_steps(self, slot, th):
+        """놓는 동작 [(이름, 시작, 끝 (기울기 °, 모서리 높이 m), 닿아도 되는 것)], 마지막 자세"""
+        thin = th < LAY_THIN
+        end = self.spec["thin_deg"] if thin else self.release_angle(slot, th)
+        up, low = (0, 0.35), (0, 0.15 if thin else 0.06)
+        if thin:
+            rest = (end, 0.012)
+            return [("내리기", up, low, ()), ("공중에서 눕히기", low, (end, low[1]), ()),
+                    ("바닥으로", (end, low[1]), rest, ())], rest
+        rest = (end, 0.0005)
+        return [("내리기", up, low, ()), ("기울이기", low, (LAY_TILT, 0.05), ()),
+                ("모서리 대기", (LAY_TILT, 0.05), (LAY_TILT, 0.0005), ("floor",)),
+                ("눕히기", (LAY_TILT, 0.0005), rest, ("floor",))], rest
+
+    def lay_down(self, tag, plate, slot, th):
+        """자리 위로 → 기울이기 → 모서리 대기 → 눕히기 → 천천히 풀기 → 물러나기. 얇은 판은 공중에서 눕혀 내린다"""
+        up, low = (0, 0.35), (0, 0.15 if th < LAY_THIN else 0.06)
+        p1, o1 = self.lay_pose(slot, th, *up)
+        self.travel(f"{tag} 자리 위로", p1, o1, plate, tail=([self.lay_pose(slot, th, *low)], plate))
+        self.st = dict(self.st, laying=True)
+        self.W.apply(self.st)
+        steps, rest = self.lay_steps(slot, th)
+        end = rest[0]
+        for nm, a, b, touch in steps:
+            if not self.lay_move(f"{tag} {nm}", slot, th, a, b, plate, touch):
+                self.add(f"{tag} 이후", "-", [], plate, note="눕히는 중에 멈춰 이 판은 중단")
+                return
+        _, cl, bad = self.ck.check(self.q, plate, MARGIN_FINE, ("floor",))
+        self.add(f"{tag} 천천히 풀기", "정지", [self.q] * LAY_HOLD, plate, bad=bad, clear=cl, note=f"{end:.1f}° 에서 놓음")
+        x, y = self.spot(slot)
+        yaw = self.lay_yaw(x, y)
+        u = np.array([np.cos(yaw), np.sin(yaw), 0.0])
+        ax = np.array([0, 0, -1.0])
+        pose = (np.array([x, y, th / 2]), quat_of(np.stack([ax, np.cross(u, ax), u], axis=1)))
+        self.st = dict(self.st, carry=None, laying=None, placed=dict(self.st["placed"], **{plate: pose}))
+        self.frames[-1] = (self.frames[-1][0], snap(self.st), self.frames[-1][2])
+        self.W.apply(self.st)
+        self.lay_move(f"{tag} 집게 빼기", slot, th, rest, (end, 0.15), plate)
+        self.lay_move(f"{tag} 자리 위로 복귀", slot, th, (end, 0.15), up, plate)
+
     def run(self, plan):
         self.W.apply(self.st)
         self.q = self.ready()
+        if self.spec["place"] == "lay":
+            # 같은 자세를 0° 에 가까운 각도로 (266° → -94°). 어깨 회전이 한계 360° 에 걸리지 않게 (12-28)
+            lo, hi = self.ik[2], self.ik[3]
+            near0 = (self.q + np.pi) % (2 * np.pi) - np.pi
+            self.q = np.where((near0 >= lo) & (near0 <= hi), near0, self.q)
         self.sync_pose()
         self.frames.append((self.q.copy(), snap(self.st), -1))
         for plate, slot in plan:
+            if self.spec["place"] == "lay" and not self.can_place(plate, slot):
+                self.add(f"{plate}→{slot} 놓을 수 있나", "거절", [], None, miss=1,
+                         note="가리킨 곳에 놓을 수 없음 (닿지 않거나 부딪힘) → 잡지 않고 알림")
+                break
             self.plate_job(plate, slot)
         self.W.apply(self.st)
         self.travel("대기로", self.ready_p, self.die_q, None)
@@ -852,7 +1001,13 @@ class TaskJob(OptJob):
         hi = np.array([2.0, 2.0, 2.10, np.pi])
         q_start = self.q.copy()
         results = []
-        for k, (tag, init) in enumerate(inits):
+        tries = list(enumerate(inits))
+        if self.spec["place"] == "lay":
+            # 맨바닥: 후보가 모두 탈락하면, 난수를 바꿔 두 번까지 더 찾아본다 (12-28)
+            tries += [(k + 100 * r, x) for r in (1, 2) for k, x in enumerate(inits)]
+        for k, (tag, init) in tries:
+            if k >= 100 and k % 100 == 0 and any(not r[0] for r in results):
+                break
             ev = self.path_eval(plate, holding, q_start, tail)
             P, score, start, acc = optimizer.stomp_task(x0, x1, init, ev, lo, hi, [0.04, 0.04, 0.04, 0.08], n=18,
                                                        iters=20, samples=6, w_smooth=W_SMOOTH_T, seed=self.seed + k)
@@ -1021,7 +1176,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default="v2")
     ap.add_argument("--side", default="right", choices=["right", "left"])
-    ap.add_argument("--plan", default=None, help="꺼낼 판:놓을 칸 (P1 부터 차례로). 없으면 버전 기본값")
+    ap.add_argument("--plan", default=None, help="꺼낼 판:놓을 칸 (P1 부터 차례로). 없으면 버전 기본값. v5 는 칸 대신 x/y 도 됨 (P1:1.21/-0.83)")
     ap.add_argument("--motion", default="task", choices=["task", "opt", "rule", "rrt"],
                     help="task = 손끝 공간 최적화(기본), opt = 관절 공간 최적화, rule = 규칙 기반, rrt = 무작위 탐색 위주")
     ap.add_argument("--payload", type=float, default=None, help="판 무게를 모두 이 값(kg)으로 (없으면 두께대로)")
