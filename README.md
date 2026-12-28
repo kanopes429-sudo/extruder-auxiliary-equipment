@@ -28,8 +28,8 @@ uv sync
 uv run pytest
 uv run python scripts/build_scene.py --version v4
 uv run python scripts/check_scene.py
-uv run python scripts/plan_path.py --version v3 --view
+uv run python scripts/plan_path.py --version v4 --view
 uv run python scripts/sensor_view.py
 ```
 
-명령 전체와 정상 결과는 [개발 환경 명세](docs/old_docs/day07/env_day07.md)에 있다.
+자주 쓰는 명령과 정상 결과는 [개발 환경 명세](docs/day05/env_day05_v1.md)에 있다.
