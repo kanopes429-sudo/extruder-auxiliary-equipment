@@ -16,7 +16,7 @@
 | D08 | 안전 개념 | Safety Concept | 03 | 강민구 | — | 4, 8 | 초안 | v1.1 | [architecture_day04_v1](../day04/architecture_day04_v1.md) | [architecture_day08](../old_docs/day08/architecture_day08.md) (v0.9) |
 | 설계① | 기능 분해서 | Functional Decomposition | 03 | 강민구 | — | 5 | 초안 | v1.2 | [functions_day05_v1](../day05/functions_day05_v1.md) | [functions_day08](../old_docs/day08/functions_day08.md) (v0.7) |
 | 설계② | 개념 설계서 | Concept Design | 03 | 강민구 | — | 5 | 초안 | v1.1 | [concept_day05_v1](../day05/concept_day05_v1.md) | [concept_day07](../old_docs/day07/concept_day07.md) (v0.5) |
-| 설계③ | 기구 설계서 | Mechanical Design | 03 | 강민구 | — | 6 | 작성 | v1.0 | [mechanism_day06_v1](../day06/mechanism_day06_v1.md) | [mechanism_day07](../old_docs/day07/mechanism_day07.md) (v0.3) |
+| 설계③ | 기구 설계서 | Mechanical Design | 03 | 강민구 | — | 6 | 작성 | v1.1 | [mechanism_day06_v1](../day06/mechanism_day06_v1.md) | [mechanism_day07](../old_docs/day07/mechanism_day07.md) (v0.3) |
 | 환경 | 개발 환경 명세 | Development Environment | 03 | 강민구 | — | 5 | 초안 | v1.1 | [env_day05_v1](../day05/env_day05_v1.md) | [env_day07](../old_docs/day07/env_day07.md) (v0.4) |
 
 상태: 다시 쓸 예정 → 초안 → 작성 → 검토 → 승인 (초안: 근거가 다 갖춰지지 않아 고칠 것이 예정된 상태)
@@ -32,4 +32,5 @@
 | v2.0 유지 | 2026-12-23 | e28e30d | D06·D07·D08 v1.0, D01 v3.1, D02 v2.2, D03 v1.1 반영 | 4일차 재검토 |
 | v2.1 | 2026-12-28 | fd798b3 | D04 v1.0, 기능 분해서, 개념 설계서, 개발 환경 명세 v1.0 등록 | 5일차 재검토 |
 | v2.1 유지 | 2026-12-28 | 7113c0b | D04, 기능 분해서 v1.1 반영 | 5일차 검토 |
-| v2.2 | 2026-12-28 | 다음 버전에 기록 | 기구 설계서 v1.0 등록. D03, D04, D06\~D08, 기능 분해서, 개념 설계서, 개발 환경 명세의 새 버전 반영 | 6일차, 맨바닥에 놓는 방식 |
+| v2.2 | 2026-12-28 | f8bf50b | 기구 설계서 v1.0 등록. D03, D04, D06\~D08, 기능 분해서, 개념 설계서, 개발 환경 명세의 새 버전 반영 | 6일차, 맨바닥에 놓는 방식 |
+| v2.2 유지 | 2026-12-28 | 다음 버전에 기록 | 기구 설계서 v1.1 반영 | 6일차 점검 |
