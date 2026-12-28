@@ -1,6 +1,6 @@
 """기구 확인용 장면 파일 만들기.
 
-docs/day07/mechanism_day07.md 치수 표의 값으로 scenes/scene_<버전>_<통로>.xml 과
+docs/old_docs/day07/mechanism_day07.md 치수 표의 값으로 scenes/scene_<버전>_<통로>.xml 과
 scenes/targets_<버전>_<통로>.json 을 만든다.
 MuJoCo 없이 파이썬 표준 라이브러리만으로 돈다.
 
@@ -11,16 +11,19 @@ MuJoCo 없이 파이썬 표준 라이브러리만으로 돈다.
     v1: UR10e + L자 갈고리 집게(연결부 0.55m), 틈 0.10m, 옆에서 미끄러져 접근, 판을 눕혀 바닥에 놓기
     v2: UR20 근사 모델 + ㄷ자 틀 집게(B안), 틈 0.35m, 앞에서 접근, 볼트·볼트 공간·작업자 영역 추가
     v3: v2 와 같고 로봇만 Doosan P3020(5축, 공식 URDF 값), 판 무게는 현장 정보(두께 1cm 당 약 4kg → 5cm 판 20kg)
+    v4: v3 에 손목 카메라와 레이저 점을 더함. 모드 1(금형에서 거치대로) 장면과 모드 2(거치대 안에서 옮기기) 장면을 따로 만듦
+        scenes/scene_v4_<통로>.xml = 모드 1, scenes/scene_v4_mode2_<통로>.xml = 모드 2
 """
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "scenes"
 
-# ---- 치수 표 (docs/day07/mechanism_day07.md 와 같게 유지) ----
+# ---- 치수 표 (docs/old_docs/day07/mechanism_day07.md 와 같게 유지) ----
 VERSIONS = {
     "v1": dict(
         robot="ur10e",
@@ -57,6 +60,12 @@ VERSIONS = {
 VERSIONS["v3"] = dict(VERSIONS["v2"], robot="p3020", plate_kg_per_cm=4.0,
                       legs=(0.20, 0.20),   # 받침 다리: 앞뒤(x)로 0.20m, 통로 쪽(y)으로 0.20m 더 뻗음 (12-07, 카트 넘어짐 대책)
                       sensors=True)        # 센서 기둥(금형 카메라) + 카트 앞 거치대 카메라 + 카트 윗면 귀퉁이 레이저 스캐너 4대 (12-16, 센서 설계서)
+# v4: 레이저로 지정하는 두 모드 (12-23, docs/day04/scene_day04_v1.md)
+VERSIONS["v4"] = dict(VERSIONS["v3"], wrist_cam=(-0.05, 0.09, 0.035, 20),   # 손목 카메라: 집게 좌표 x, y, z m 와 아래로 숙인 각도 °
+                      laser_dot=True,
+                      sensors="lidar",   # 카트에는 3D 라이다 2대만. 금형·거치대 카메라, 기둥, 스캐너 4대는 뺌 (12-28)
+                      mode2=dict(stack=(("P1", "D6"), ("P2", "D7")),        # 처음 쌓인 판과 칸
+                                 later="P3", later_xy=(2.00, 0.85)))        # 나중에 더할 판이 기다리는 곳 (로봇이 쓰지 않는 자리)
 
 PLATES = [("P6", 0.05), ("P5", 0.05), ("P4", 0.04), ("P3", 0.01), ("P2", 0.04), ("P1", 0.04)]  # 금형 몸체 쪽부터
 PLATE_W, PLATE_H, PLATE_Z = 0.30, 0.20, 1.50
@@ -115,6 +124,15 @@ def gripper_L(p, pos, quat):
                   </body>'''
 
 
+def wrist_cam_xml(p):
+    """손목 카메라: 집게 기둥 옆. 집게 좌표에서 +x(판 쪽)를 보고 z(아래)로 숙인다"""
+    x, y, z, deg = p["wrist_cam"]
+    c, sn = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return f'''
+                    <geom name="wrist_cam_body" type="box" size="0.012 0.045 0.0125" pos="{x} {y} {z}" rgba="0.1 0.1 0.1 1" mass="0.1" group="1"/>
+                    <camera name="wrist_cam" pos="{x + 0.02 * c:.4f} {y} {z + 0.02 * sn:.4f}" xyaxes="0 1 0 {sn:.4f} 0 {-c:.4f}" fovy="58"/>'''
+
+
 def gripper_B(p, pos, quat):
     """v2: ㄷ자 틀 집게. 판을 위·좌우·아래 가장자리에서 감싸고, 앞면·뒷면·유로에는 닿지 않는다.
     국소 좌표: x = 판 쪽(금형 쪽, 판 두께 방향), y = 판 폭 방향, z = 손목에서 멀어지는 방향(쓸 때 아래).
@@ -149,7 +167,7 @@ def gripper_B(p, pos, quat):
                     <geom name="lip_far" type="box" size="{xh:.4f} {lip_half:.4f} 0.005" pos="{xa:.4f} {lip_y:.4f} {lip_z:.4f}" rgba="0.35 0.35 0.35 1" mass="0.1"/>
                     <site name="tip" pos="0 0 {H:.4f}" size="0.012" rgba="1 0 1 1"/>
                     <!-- 들고 있는 판(held): 평소엔 투명·충돌 없음. 집게 좌표 y = 판 폭, z = 판 높이 -->
-                    <geom name="held" type="box" size="0.025 {hw:.4f} {hh:.4f}" pos="0.0255 0 {H:.4f}" rgba="0.91 0.64 0.24 0" contype="0" conaffinity="0" mass="0.001"/>{"".join(pads)}
+                    <geom name="held" type="box" size="0.025 {hw:.4f} {hh:.4f}" pos="0.0255 0 {H:.4f}" rgba="0.91 0.64 0.24 0" contype="0" conaffinity="0" mass="0.001"/>{"".join(pads)}{wrist_cam_xml(p) if p.get("wrist_cam") else ""}
                   </body>'''
 
 
@@ -259,7 +277,7 @@ def cam_xml(name, pos, look, fovy):
     return f'<camera name="{name}" pos="{pos[0]:.4f} {pos[1]:.4f} {pos[2]:.4f}" xyaxes="{xy}" fovy="{fovy}"/>'
 
 
-def scene_xml(p, s, default, asset, body, actuator, tg):
+def scene_xml(p, s, default, asset, body, actuator, tg, mode2=False):
     rx, ry = p["robot_xy"]
     zx, zy = p["zone_center"]
     gap = p["gap"]
@@ -272,11 +290,22 @@ def scene_xml(p, s, default, asset, body, actuator, tg):
     box("extruder", (-1.70, 0, 0.60), (1.50, 0.45, 0.60), "0.75 0.75 0.75 1")
     env.append('<geom name="barrel" type="cylinder" fromto="-3.0 0 1.5 -0.2 0 1.5" size="0.20" rgba="0.6 0.6 0.6 1"/>')
     box("die", (-0.10, 0, PLATE_Z), (0.10, 0.20, 0.20), "0.45 0.45 0.45 1")
-    x = 0.0
-    for name, th in PLATES:
-        box(name, (x + th / 2, 0, PLATE_Z), (th / 2 - 0.0005, PLATE_W / 2, PLATE_H / 2), "0.91 0.64 0.24 1")
-        x += th
-    if p["bolts"]:
+    if mode2:
+        # 거치대 칸에 세워 둔 판 + 나중에 더할 판. 판 앞면이 칸 중심 x 에 온다 (내려놓을 때와 같음)
+        at = {nm: (sx, sy, p["rack_h"]) for nm, sx, sy in slots(p, s)}
+        lx, ly = p["mode2"]["later_xy"]
+        for name, (px, py, pz) in [(n, at[d]) for n, d in p["mode2"]["stack"]] + [(p["mode2"]["later"], (lx, s * ly, 0.0))]:
+            th = dict(PLATES)[name]
+            box(name, (px - th / 2, py, pz + PLATE_H / 2), (th / 2 - 0.0005, PLATE_W / 2, PLATE_H / 2), "0.91 0.64 0.24 1")
+    else:
+        x = 0.0
+        for name, th in PLATES:
+            box(name, (x + th / 2, 0, PLATE_Z), (th / 2 - 0.0005, PLATE_W / 2, PLATE_H / 2), "0.91 0.64 0.24 1")
+            x += th
+    if p.get("laser_dot"):
+        # 레이저 점: 평소엔 바닥 아래에 숨기고, 코드가 가리킨 곳으로 옮긴다
+        env.append('<geom name="laser_dot" type="ellipsoid" size="0.001 0.01 0.0025" pos="0 0 -5" rgba="1 0.05 0.05 1" contype="0" conaffinity="0"/>')
+    if p["bolts"] and not mode2:
         env += bolt_geoms(p, s)
     box("downstream", (STACK + gap + 2.0, 0, 0.80), (2.0, 0.40, 0.80), "0.81 0.89 0.95 1")     # 냉각수조
     for sg, nm in ((1, "neighbor_B"), (-1, "neighbor_A")):
@@ -288,7 +317,14 @@ def scene_xml(p, s, default, asset, body, actuator, tg):
         dx, dy = p["legs"]
         for k, (sx_, yy) in enumerate(((-1, ry - 0.30), (1, ry - 0.30), (-1, ry + 0.35 + dy), (1, ry + 0.35 + dy))):
             box(f"leg_{k + 1}", (rx + sx_ * (0.40 + dx), s * yy, 0.015), (0.04, 0.04, 0.015), "0.4 0.4 0.4 1")
-    if p.get("sensors"):
+    if p.get("sensors") == "lidar":
+        # 3D 라이다 2대: 카트 윗면의 마주 보는 두 귀퉁이. 1대가 팔에 가린 곳을 다른 1대가 본다 (12-28)
+        # 1 = 앞·통로 쪽, 2 = 뒤·라인 쪽. 몸체는 뷰어에 처음부터 보이는 group 1. 광선 원점(site)은 높이 0.68m
+        for k, (u, w) in enumerate(((0.35, 0.30), (-0.35, -0.30)), 1):
+            lx, ly, top = rx + u, s * (ry + w), p["cart_top"]
+            env.append(f'<geom name="lidar{k}" type="cylinder" pos="{lx:.4f} {ly:.4f} {top + 0.05:.4f}" size="0.04 0.05" rgba="0.15 0.35 0.8 1" group="1"/>')
+            env.append(f'<site name="lidar{k}" pos="{lx:.4f} {ly:.4f} {top + 0.08:.4f}" size="0.01" rgba="0.15 0.35 0.8 1"/>')
+    elif p.get("sensors"):
         # 센서 기둥: 카트 뒤(금형 쪽)·통로 쪽. 꼭대기에 금형 세트 카메라. 귀퉁이는 스캐너 자리라 안쪽으로 8cm 들임 (12-16)
         # 높이 1.25m: 2.1m 로 했더니 금형 쪽으로 뻗은 아래팔이 기둥에 자주 걸려 팔꿈치보다 낮게 (12-07)
         # 기둥·카메라·스캐너 몸체는 group 3: 센서 광선 계산(sensor_check.py)에서 자기 몸체에 막히지 않게 뺀다 (충돌 검사는 그대로)
@@ -368,6 +404,10 @@ def main():
             (OUT / f"targets_{ver}_{side}.json").write_text(
                 json.dumps(dict(version=ver, side=side, params=p, path=path_spec(p, s), targets=tg),
                            ensure_ascii=False, indent=1), encoding="utf-8")
+            if p.get("mode2"):
+                (OUT / f"scene_{ver}_mode2_{side}.xml").write_text(
+                    scene_xml(p, s, default, asset, body, actuator, [], mode2=True), encoding="utf-8")
+                print(f"scenes/scene_{ver}_mode2_{side}.xml  판 {len(p['mode2']['stack'])}장 + 나중에 {p['mode2']['later']}")
             print(f"scenes/scene_{ver}_{side}.xml  목표 {len(tg)}곳  ({p['robot']}, 집게 {p['gripper']}, 틈 {p['gap']}m)")
 
 

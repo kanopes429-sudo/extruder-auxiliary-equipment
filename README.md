@@ -7,7 +7,7 @@
 - 로봇: Doosan P3020 근사 모델 + ㄷ자 틀 집게
 - 범위: 물건을 레이저로 지정해 잡고, 버티고, 지정한 곳에 내려놓는다. 압출 금형 판 분리 작업으로 검증한다
 
-자세한 목표와 범위는 [팀 차터](docs/day01/charter_day01_v2.md)에 있다. 예전 컨셉에서 바뀐 과정은 [7일차 README](docs/day07/README_day07.md)에 있다.
+자세한 목표와 범위는 [팀 차터](docs/day01/charter_day01_v2.md)에 있다. 예전 컨셉에서 바뀐 과정은 [7일차 README](docs/old_docs/day07/README_day07.md)에 있다.
 
 ## 폴더
 
@@ -26,9 +26,10 @@
 ```bash
 uv sync
 uv run pytest
-uv run python scripts/build_scene.py --version v3
+uv run python scripts/build_scene.py --version v4
+uv run python scripts/check_scene.py
 uv run python scripts/plan_path.py --version v3 --view
 uv run python scripts/sensor_view.py
 ```
 
-명령 전체와 정상 결과는 [개발 환경 명세](docs/day07/env_day07.md)에 있다.
+명령 전체와 정상 결과는 [개발 환경 명세](docs/old_docs/day07/env_day07.md)에 있다.

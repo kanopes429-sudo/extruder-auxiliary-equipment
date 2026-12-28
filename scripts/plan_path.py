@@ -43,6 +43,8 @@ UP_Z = 0.90          # 칸 위 높이 m
 SLOT_GAP = 0.01      # 내려놓을 때 판 밑면과 바닥 사이 m
 TILT_LIMIT_DEG = 2.0  # 판을 든 동안 기둥 기울기 기준 ° (R-09). 넘으면 그 구간은 실패
 JITTER_AMP = 0.02    # 이보다 작은 폭으로 방향이 바뀌었다 돌아오면 '떨림' rad
+SEAT = 0.006         # 거치대: 판 밑면이 받침 위 6mm 인 곳에서 이만큼 더 내려 받침에 얹음 m
+BACK = 0.035         # 거치대: 판을 놓은 뒤 집게를 앞(+x)으로 물려 밑면 턱을 판 밑에서 빼는 거리 m (12-23)
 ESCAPE = 0.30        # 빈 공간 이동의 출발·도착 근처(관절 0.3rad 안)는 5mm 여유로 검사 (좁은 곳에서 빠져나오기)
 
 
@@ -404,9 +406,14 @@ class Job:
         self.st = dict(self.st, carry=None, placed=placed)
         self.frames[-1] = (self.frames[-1][0], snap(self.st), self.frames[-1][2])
         self.W.apply(self.st)
-        up = [(np.array([sx, sy, tz]), fq), (np.array([sx, sy, up_z]), fq)]
-        segs_d, _ = run_line(self.m, self.d, self.ik, self.ck, q, up, [plate], MARGIN_FINE)
-        return self.line_moves([f"{tag} 칸 위로 복귀"], q, segs_d, [plate])
+        up, names = [(np.array([sx, sy, tz]), fq), (np.array([sx, sy, up_z]), fq)], [f"{tag} 칸 위로 복귀"]
+        if sp["place"] == "rack":                          # 밑면 턱이 판 밑에 있으므로 뒤로 물린 뒤 올라간다
+            low = tz - SEAT
+            up = [(np.array([sx, sy, tz]), fq), (np.array([sx, sy, low]), fq), (np.array([sx + BACK, sy, low]), fq),
+                  (np.array([sx + BACK, sy, up_z]), fq)]
+            names = [f"{tag} 받침에 얹기", f"{tag} 집게 물리기"] + names
+        segs_d, _ = run_line(self.m, self.d, self.ik, self.ck, q, up, [plate] * len(names), MARGIN_FINE)
+        return self.line_moves(names, q, segs_d, [plate] * len(names))
 
     def run(self, plan):
         self.W.apply(self.st)
@@ -553,11 +560,14 @@ class RuleJob(Job):
         behind = order[order.index(plate) - 1] if order.index(plate) else "die"     # 바로 뒤에 맞닿아 있는 판 (P6 은 금형 몸체)
         for k, w in enumerate(sp["post"]):
             self.straight(f"{tag} {w[0]}", at(*w[1:]), dq, plate, touch=(behind,) if k == 0 else ())
-        # 4) 칸 위로 → 5) 내려놓기 → 6) 칸 위로 복귀
+        # 4) 칸 위로 → 5) 내려놓기 (거치대는 받침에 얹기) → 6) 집게를 물려 칸 위로 복귀
         above = np.array([sx, sy, sp["up_z"]])
         tz = self.place_tip_z(th)
         self.travel(f"{tag} 칸 위로", above, fq, plate, tail=([(np.array([sx, sy, tz]), fq)], plate))
         self.straight(f"{tag} 내려놓기", np.array([sx, sy, tz]), fq, plate)
+        rack = sp["place"] == "rack"
+        if rack:
+            self.straight(f"{tag} 받침에 얹기", np.array([sx, sy, tz - SEAT]), fq, plate, touch=(f"rack_{slot}",))
         self.d.qpos[:] = 0
         self.d.qpos[self.ik[0]] = self.q
         mujoco.mj_kinematics(self.m, self.d)
@@ -566,6 +576,10 @@ class RuleJob(Job):
         self.st = dict(self.st, carry=None, placed=placed)
         self.frames[-1] = (self.frames[-1][0], snap(self.st), self.frames[-1][2])
         self.W.apply(self.st)
+        if rack:
+            # 집게 밑면 턱이 판 밑에 들어가 있어, 곧장 올리면 판과 4mm 겹친다 (12-23 확인) → 뒤로 물린 뒤 올라간다
+            self.straight(f"{tag} 집게 물리기", np.array([sx + BACK, sy, tz - SEAT]), fq, plate)
+            above = above + np.array([BACK, 0, 0])
         self.straight(f"{tag} 칸 위로 복귀", above, fq, plate)
 
     def run(self, plan):
@@ -958,7 +972,7 @@ def run_case(version="v2", side="right", motion="task", plan=None, payload=None,
     if cart_dx or cart_dy:                              # 카트(로봇 받침 포함) 위치 바꾸기
         m.body_pos[mount] += [cart_dx, cart_dy, 0]
         for g in range(m.ngeom):                        # 카트에 달린 것(다리·기둥·카메라·스캐너)도 함께 옮김
-            if (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith(("cart", "leg_", "sensor_mast", "rack_cam", "scanner")):
+            if (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith(("cart", "leg_", "sensor_mast", "rack_cam", "scanner", "lidar")):
                 m.geom_pos[g] += [cart_dx, cart_dy, 0]
     metrics.PAYLOAD = payload
     metrics.KG_PER_CM = info.get("params", {}).get("plate_kg_per_cm")   # v3: 현장 정보(두께 1cm 당 약 4kg)

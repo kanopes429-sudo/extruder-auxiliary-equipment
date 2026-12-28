@@ -6,14 +6,14 @@
 
 | ID | 산출물 | 실무 명칭 | 스테이지 | 작성 | 검토 | 다시 볼 일차 | 상태 | 버전 | 파일 | 예전 컨셉 문서 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| D01 | 문제 정의서 | Problem Statement | 01 | 강민구 | — | 2 | 초안 | v3.0 | [problem_day02_v3](../day02/problem_day02_v3.md) | [problem_day05](../day05/problem_day05.md) (v2.3) |
-| D02 | 팀 차터 | Project Charter | 01 | 강민구 | — | 1 | 초안 | v2.1 | [charter_day01_v2](charter_day01_v2.md) | [charter_day05](../day05/charter_day05.md) (v1.2) |
-| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 3 | 초안 | v1.0 | [requirements_day03_v1](../day03/requirements_day03_v1.md) | [requirements_day08](../day08/requirements_day08.md) (v0.10) |
-| D04 | 시험 시나리오·추적표 | Test Scenarios / Traceability Matrix | 02 | 강민구 | — | 5 | 다시 쓸 예정 | – | – | [tests_day07](../day07/tests_day07.md) (v0.5) |
+| D01 | 문제 정의서 | Problem Statement | 01 | 강민구 | — | 2 | 초안 | v3.1 | [problem_day02_v3](../day02/problem_day02_v3.md) | [problem_day05](../old_docs/day05/problem_day05.md) (v2.3) |
+| D02 | 팀 차터 | Project Charter | 01 | 강민구 | — | 1 | 초안 | v2.2 | [charter_day01_v2](charter_day01_v2.md) | [charter_day05](../old_docs/day05/charter_day05.md) (v1.2) |
+| D03 | 요구사항 명세 | PRD / SRS | 02 | 강민구 | — | 3 | 초안 | v1.1 | [requirements_day03_v1](../day03/requirements_day03_v1.md) | [requirements_day08](../old_docs/day08/requirements_day08.md) (v0.10) |
+| D04 | 시험 시나리오·추적표 | Test Scenarios / Traceability Matrix | 02 | 강민구 | — | 5 | 다시 쓸 예정 | – | – | [tests_day07](../old_docs/day07/tests_day07.md) (v0.5) |
 | D05 | 계획·WBS·위험 목록 | Project Plan / Risk Register | 02 | 강민구 | — | 8 | 없음 | – | – | 없음 |
-| D06 | 시스템 구조 | System Architecture / ICD | 03 | 강민구 | — | 4 | 다시 쓸 예정 | – | – | [architecture_day08](../day08/architecture_day08.md) (v0.9) |
-| D07 | 장면 구성표 | BOM 대응 | 03 | 강민구 | — | 4 | 일부 수정 예정 | – | – | [scene_day07](../day07/scene_day07.md) (v0.8) |
-| D08 | 안전 개념 | Safety Concept | 03 | 강민구 | — | 4, 8 | 다시 쓸 예정 | – | – | [architecture_day08](../day08/architecture_day08.md) (v0.9) |
+| D06 | 시스템 구조 | System Architecture / ICD | 03 | 강민구 | — | 4 | 초안 | v1.0 | [architecture_day04_v1](../day04/architecture_day04_v1.md) | [architecture_day08](../old_docs/day08/architecture_day08.md) (v0.9) |
+| D07 | 장면 구성표 | BOM 대응 | 03 | 강민구 | — | 4 | 초안 | v1.0 | [scene_day04_v1](../day04/scene_day04_v1.md) | [scene_day07](../old_docs/day07/scene_day07.md) (v0.8) |
+| D08 | 안전 개념 | Safety Concept | 03 | 강민구 | — | 4, 8 | 초안 | v1.0 | [architecture_day04_v1](../day04/architecture_day04_v1.md) | [architecture_day08](../old_docs/day08/architecture_day08.md) (v0.9) |
 
 상태: 다시 쓸 예정 → 초안 → 작성 → 검토 → 승인 (초안: 근거가 다 갖춰지지 않아 고칠 것이 예정된 상태)
 
@@ -21,7 +21,8 @@
 
 | 버전 | 날짜 | 커밋 | 바뀐 내용 | 이유 |
 |---|---|---|---|---|
-| v0.1 \~ v0.12 | 2026-11-25 \~ 12-16 | 92e8b8e \~ 2895ec0 | 금형 판 교체 전용 컨셉의 목록 | [v0.1](register_day01.md), [v0.12](../day07/register_day07.md) |
+| v0.1 \~ v0.12 | 2026-11-25 \~ 12-16 | 92e8b8e \~ 2895ec0 | 금형 판 교체 전용 컨셉의 목록 | [v0.1](../old_docs/day01/register_day01.md), [v0.12](../old_docs/day07/register_day07.md) |
 | v2.0 | 2026-12-23 | 8503558 | D01\~D08을 새 컨셉 반영 여부로 다시 정리 | 팀 차터 v2.0 |
 | v2.0 유지 | 2026-12-23 | 4b51fb4 | D01 문제 정의서 v3.0, D02 팀 차터 v2.1 반영 | 2일차 재검토 |
-| v2.0 유지 | 2026-12-23 | 다음 버전에 기록 | D03 요구사항 명세 v1.0 반영 | 3일차 재검토 |
+| v2.0 유지 | 2026-12-23 | 2b3854e | D03 요구사항 명세 v1.0 반영 | 3일차 재검토 |
+| v2.0 유지 | 2026-12-23 | 다음 버전에 기록 | D06·D07·D08 v1.0, D01 v3.1, D02 v2.2, D03 v1.1 반영 | 4일차 재검토 |
