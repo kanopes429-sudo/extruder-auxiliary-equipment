@@ -26,9 +26,9 @@
 ```bash
 uv sync
 uv run pytest
-uv run python scripts/build_scene.py --version v4
+uv run python scripts/build_scene.py --version v5
 uv run python scripts/check_scene.py
-uv run python scripts/plan_path.py --version v4 --view
+uv run python scripts/plan_path.py --version v5 --view
 uv run python scripts/sensor_view.py
 ```
 

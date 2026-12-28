@@ -1,10 +1,10 @@
-"""장면 v4 가 구성표(docs/day04/scene_day04_v1.md)대로인지 숫자로 확인하고 스크린샷을 저장한다.
+"""장면 v5(모드 1)와 v4(모드 2)가 구성표(docs/day04/scene_day04_v1.md)대로인지 숫자로 확인하고 스크린샷을 저장한다.
 
     uv run python scripts/check_scene.py                 # 오른쪽 통로
     uv run python scripts/check_scene.py --side left
 
 정상 결과: 모드 1 은 "판 6장 92.0kg", 모드 2 는 "판 3장 36.0kg", 둘 다 카메라 1대, 라이다 2대.
-출력: 터미널, docs/img/scene_v4_mode1_<통로>.png, docs/img/scene_v4_mode2_<통로>.png
+출력: 터미널, docs/img/scene_v5_mode1_<통로>.png, docs/img/scene_v4_mode2_<통로>.png
 """
 import argparse
 from pathlib import Path
@@ -36,7 +36,7 @@ def check(name, path, side, out):
     kg = sum((2 * m.geom(n).size[0] + 0.001) * 100 * KG_PER_CM for n in plates)   # 장면의 판은 맞닿지 않게 1mm 얇음
     cams = [m.cam(i).name for i in range(m.ncam) if m.cam(i).name != "overview"]
     lidars = [n for n in names if n.startswith("lidar")]
-    extra = [n for n in names if n.startswith(("scanner", "sensor_mast", "rack_cam"))]   # v4 에는 없어야 하는 옛 센서
+    extra = [n for n in names if n.startswith(("scanner", "sensor_mast", "rack_cam"))]   # v4, v5 에는 없어야 하는 옛 센서
     ok = (len(plates), round(kg, 1)) == EXPECT[name] and cams == CAMERAS and lidars == LIDARS and not extra
     print(f"{name}  판 {len(plates)}장 {kg:.1f}kg  카메라 {len(cams)}대  라이다 {len(lidars)}대  {'정상' if ok else '구성표와 다름'}")
 
@@ -65,7 +65,7 @@ def main():
     side = ap.parse_args().side
     sc, img = ROOT / "scenes", ROOT / "docs" / "img"
     img.mkdir(parents=True, exist_ok=True)
-    good = [check("모드 1", sc / f"scene_v4_{side}.xml", side, img / f"scene_v4_mode1_{side}.png"),
+    good = [check("모드 1", sc / f"scene_v5_{side}.xml", side, img / f"scene_v5_mode1_{side}.png"),
             check("모드 2", sc / f"scene_v4_mode2_{side}.xml", side, img / f"scene_v4_mode2_{side}.png")]
     raise SystemExit(0 if all(good) else 1)
 
