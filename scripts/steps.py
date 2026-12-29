@@ -1,7 +1,8 @@
-"""부분별로 나눠 돌리기: 판 1장의 일을 여섯 부분으로 나누고, 바뀌지 않은 부분은 저장된 결과를 다시 쓴다.
+"""부분별로 나눠 돌리기: 판 1장의 일을 일곱 부분으로 나누고, 바뀌지 않은 부분은 저장된 결과를 다시 쓴다.
 
   부분     하는 일                       고치는 파일
   spot     놓을 곳 정하기                place_rule.py
+  look     놓을 자리가 보이는지 확인     see.py
   go       판 앞으로 가기                motion.py
   pick     잡기, 볼트 대기, 15mm 빼내기  pick.py
   weigh    무게 재고 놓을 곳 조정, 빼내기  weigh.py, reach.py
@@ -25,20 +26,20 @@ from check_reach import ROOT
 from common import snap
 
 CACHE = ROOT / "logs" / "cache"
-PARTS = ("spot", "go", "pick", "weigh", "carry", "place")
+PARTS = ("spot", "look", "go", "pick", "weigh", "carry", "place")
 BASE = ("common.py", "check_reach.py", "collision.py", "robots.py")
 MOVE = BASE + ("motion.py", "motion_old.py", "optimizer.py", "planner.py")
 LAY = BASE + ("place_rule.py", "reach.py", "lay.py", "drop_sim.py")
 # 부분마다: 결과를 정하는 코드, 결과를 정하는 설정, 끝난 뒤 바뀌는 상태
-CODE = dict(point=LAY, spot=LAY, go=MOVE, pick=BASE + ("pick.py",), weigh=LAY + ("weigh.py",), carry=MOVE, home=MOVE,
+CODE = dict(point=LAY, spot=LAY, go=MOVE, pick=BASE + ("pick.py",), weigh=LAY + ("weigh.py", "see.py"), look=MOVE + ("see.py", "lay.py"), carry=MOVE, home=MOVE,
             place=BASE + ("lay.py", "drop_sim.py", "rack.py"))
 MOVE_SET = ("place", "die_R", "place_R")
 SPOT_SET = MOVE_SET + ("spots", "lay_deg", "row_gap", "zone_r", "wrist_nm", "lift_nm", "elbow_nm", "plate_h", "grip_n")
 MOVE_LIMIT = MOVE_SET + ("lift_nm", "elbow_nm", "wrist_nm")
-SETTING = dict(point=SPOT_SET, spot=SPOT_SET, go=MOVE_SET, pick=MOVE_SET + ("pre", "post", "bolts"), carry=MOVE_LIMIT,
+SETTING = dict(point=SPOT_SET, spot=SPOT_SET, go=MOVE_SET, look=MOVE_SET + ("plate_h",), pick=MOVE_SET + ("pre", "post", "bolts"), carry=MOVE_LIMIT,
                weigh=SPOT_SET + ("post", "load_max"),
                home=MOVE_SET, place=MOVE_SET + ("lay_deg", "plate_h", "up_z", "rack_h", "stand_h", "grip_n"))
-CHANGES = dict(point=("pointed",), spot=("slot", "base", "how", "rows"), go=("q", "st"), pick=("q", "st"),
+CHANGES = dict(point=("pointed",), spot=("slot", "base", "how", "rows"), go=("q", "st"), look=("q", "st"), pick=("q", "st"),
                weigh=("q", "st", "mass", "slot", "base", "how", "rows"), carry=("q", "st"), home=("q", "st"), place=("q", "st", "pile", "drops"))
 
 
@@ -112,7 +113,7 @@ class StepCache:
     def key(self, part, plate, inputs):
         if part not in self.codes:
             self.codes[part] = digest([code_text(f) for f in CODE[part]])
-        seed = self.seed if part in ("point", "go", "carry", "home") else None      # 난수를 쓰는 부분만
+        seed = self.seed if part in ("point", "look", "go", "carry", "home") else None      # 난수를 쓰는 부분만
         return digest(part, plate, self.codes[part], self.scene_key, {k: self.spec.get(k) for k in SETTING[part]},
                       seed, type(self).__name__, self.q, snap(self.st), inputs)
 

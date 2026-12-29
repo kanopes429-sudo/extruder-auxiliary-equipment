@@ -37,7 +37,7 @@ import build_scene as bs
 import metrics
 import robots
 from check_reach import REMOVE_ORDER, ROOT, hit_text
-from collision import MARGIN_FINE
+from collision import MARGIN_FINE, MARGIN_FREE
 from common import World, branch, ik_candidates, snap  # noqa: F401  (World 는 sensor_view.py 가 씀)
 from drop_sim import Pile
 from lay import Lay
@@ -48,13 +48,14 @@ from place_rule import PlaceRule
 from rack import Rack
 from reach import Reach
 from report import place_picture, play, verdict
+from see import See
 from steps import CACHE, PARTS, StepCache, gap_text, same, save
 from timing import slow_down
 from weigh import Weigh
 
 
-class Steps(StepCache, PlaceRule, Reach, Pick, Weigh, Lay, Rack):
-    """작업 순서. 판마다 spot(놓을 곳) → go(판 앞으로) → pick(잡아 조금 빼기) → weigh(무게 재고 조정) → carry(자리 위로) → place(내려놓기)"""
+class Steps(StepCache, PlaceRule, Reach, See, Pick, Weigh, Lay, Rack):
+    """작업 순서. 판마다 spot(놓을 곳) → look(자리 확인) → go(판 앞으로) → pick(잡아 조금 빼기) → weigh(무게 재고 조정) → carry(자리 위로) → place(내려놓기)"""
     actual = {}       # 실제 판 무게 kg (두께로 어림한 값과 다를 때만). 로봇은 weigh 에서 재기 전까지 모른다
     jump = False      # True 면 옮겨 가는 길을 찾지 않고 목표 자세로 바로 건너뛴다 (놓기만 빠르게 볼 때)
 
@@ -68,6 +69,18 @@ class Steps(StepCache, PlaceRule, Reach, Pick, Weigh, Lay, Rack):
             self.frames.append((self.q.copy(), snap(self.st), -1))
         self.sync_pose()
         return bool(safe)
+
+    def ready(self):
+        """대기 자세. 왼쪽 통로는 예전 자리에서 팔이 뒤로 꺾여 앞쪽 바닥으로 갈 수 없었다 → 카트 앞 가장자리 위로 옮김 (12-29)"""
+        if self.spec["place"] != "lay" or self.s < 0:
+            return super().ready()
+        self.ready_p = np.array([0.50, 0.95, 1.15])
+        safe, _ = ik_candidates(self.m, self.d, self.ik, self.ck, self.ready_p, self.die_q, robots.R.home.copy(), self.seeds, None, MARGIN_FREE)
+        safe = [q for q in safe if branch(q) == branch(robots.R.home)]
+        if not safe:
+            raise SystemExit("왼쪽 통로의 대기 자세가 안전하지 않습니다. plan_path.py 의 ready 를 바꿔야 합니다.")
+        print(f"대기 자세: 손끝 {self.ready_p} (겹침 없음, 3cm 여유)")
+        return min(safe, key=lambda q: np.abs(np.sin((q - robots.R.home) / 2)).max())
 
     def begin(self):
         """대기 자세에서 시작할 준비"""
@@ -92,6 +105,8 @@ class Steps(StepCache, PlaceRule, Reach, Pick, Weigh, Lay, Rack):
         """판 1장의 한 부분만 실행한다. slot 은 계획에 적힌 곳 (spot 만 씀)"""
         if part == "spot":
             return self.step(part, plate, lambda: self.spot_step(plate, slot), (slot, self.pile.save(), self.rows, self.mass))
+        if part == "look":
+            return self.step(part, plate, lambda: self.look(plate), (self.slot,))
         if part == "go":
             return self.step(part, plate, lambda: self.go(plate), self.go_target(plate))
         if part == "pick":
@@ -125,6 +140,8 @@ class Steps(StepCache, PlaceRule, Reach, Pick, Weigh, Lay, Rack):
                 self.W.apply(self.st)
                 p, o, tail = self.lay_target(plate)
                 self.travel(f"{plate} 자리 위로", p, o, plate, tail=tail)
+            elif self.lay and not self.run_part("look", plate, slot):
+                break
             elif not (self.run_part("go", plate, slot) and self.run_part("pick", plate, slot)):
                 continue
             elif self.lay and not self.run_part("weigh", plate, slot):
