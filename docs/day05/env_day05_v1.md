@@ -36,7 +36,7 @@
 | 놓기만 6장 | `uv run python scripts/plan_path.py --version v5 --side right --only place` | 표에 `실패`가 없음. 그림은 `logs/place_right.png` |
 | 한 판의 한 부분만 | `uv run python scripts/plan_path.py --version v5 --side right --only carry --plate P4` | 끝난 상태가 지난번과 같은지 알려 줌. 전체를 한 번 돌린 뒤에 쓴다 |
 | 가리킨 곳에 1장만 | `uv run python scripts/plan_path.py --version v5 --side right --plan P1:1.21/-0.83 --view` | 표에 `25.0° 에서 놓음`. 놓을 수 없는 좌표면 `거절`이 나오고 잡지 않음 |
-| 구동 설계서의 표와 그림 | `uv run python scripts/drive_check.py` | 여섯 줄 모두 `제한 넘음 0개`. 그림은 `docs/day07/img/drive_torque_v1.png` |
+| 구동 설계서의 관절 힘 표 | `uv run python scripts/drive_check.py` | 여섯 줄 모두 `제한 넘음 0개`. 함께 나오는 그림은 문서에 쓰지 않음 |
 | 집게가 판을 놓치지 않는 힘 | `uv run python scripts/grip_check.py` | 약 1분. 마찰 0.3 줄의 가장 큰 값이 400 |
 | 무게별 가동 범위 | `uv run python scripts/reach.py` | 집게 4.0kg에서 16kg 판 1.32m, 20kg 판 1.16m |
 | 판이 예상보다 무거울 때 | `uv run python scripts/plan_path.py --version v5 --side right --actual P2:24` | P2에 `놓을 곳을 … 로 바꿈`이 나옴 |
