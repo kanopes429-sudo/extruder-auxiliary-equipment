@@ -40,9 +40,14 @@
   "mode2": null,
   "lay_deg": 25,
   "row_gap": 0.05,
+  "zone_r": 0.7,
+  "drive_kg": 1.8,
+  "grip_n": 800.0,
+  "load_max": 30.0,
   "wrist_max": 55.0,
   "lay_load": 0.8,
   "lift_max": 800.0,
+  "elbow_max": 460.0,
   "lift_load": 0.7,
   "spots": {
    "right": [
@@ -191,8 +196,12 @@
   },
   "lay_deg": 25,
   "row_gap": 0.05,
+  "zone_r": 0.7,
+  "grip_n": 800.0,
+  "load_max": 30.0,
   "wrist_nm": 44.0,
-  "lift_nm": 560.0
+  "lift_nm": 560.0,
+  "elbow_nm": 322.0
  },
  "targets": [
   {

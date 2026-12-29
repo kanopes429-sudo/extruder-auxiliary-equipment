@@ -252,7 +252,7 @@
                   <site name="attachment_site" pos="0 0 0" quat="1 0 0 0"/>
                   <body name="gripper" pos="0 0 0" quat="1 0 0 0">
                     <geom name="post" type="box" size="0.02 0.02 0.0500" pos="0 0 0.0500" rgba="0.55 0.55 0.55 1" mass="0.4"/>
-                    <geom name="beam" type="box" size="0.02 0.1710 0.0100" pos="0 0 0.1100" rgba="0.55 0.55 0.55 1" mass="0.6"/>
+                    <geom name="beam" type="box" size="0.02 0.1710 0.0100" pos="0 0 0.1100" rgba="0.55 0.55 0.55 1" mass="2.4"/>
                     <geom name="arm_near" type="box" size="0.0145 0.0075 0.1305" pos="-0.0100 -0.1635 0.2305" rgba="0.35 0.35 0.35 1" mass="0.35"/>
                     <geom name="arm_far" type="box" size="0.0145 0.0075 0.1305" pos="-0.0100 0.1635 0.2305" rgba="0.35 0.35 0.35 1" mass="0.35"/>
                     <geom name="lip_near" type="box" size="0.0145 0.0168 0.005" pos="-0.0100 -0.1468 0.3560" rgba="0.35 0.35 0.35 1" mass="0.1"/>

@@ -1,4 +1,4 @@
-"""판 앞으로 가기(go)의 목표와, 잡기 → 볼트 해체 대기 → 빼내기(pick)."""
+"""판 앞으로 가기(go)의 목표와, 잡기 → 볼트 해체 대기 → 15mm 빼내기(pick). 맨바닥 방식이 아니면 앞으로 빼내기까지."""
 import numpy as np
 
 import build_scene as bs
@@ -38,4 +38,6 @@ class Pick:
         behind = order[order.index(plate) - 1] if order.index(plate) else "die"     # 바로 뒤에 맞닿아 있는 판 (P6 은 금형 몸체)
         for k, w in enumerate(sp["post"]):
             self.straight(f"{tag} {w[0]}", at(*w[1:]), dq, plate, touch=(behind,) if k == 0 else ())
+            if sp["place"] == "lay":                         # 15mm 만 빼고 멈춘다. 이어서 weigh.py 가 무게를 재고 앞으로 뺀다
+                break
         return True

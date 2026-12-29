@@ -19,14 +19,31 @@ class PlaceRule:
             self.pointed = f"{rng.uniform(0.9, 2.1):.2f}/{side * rng.uniform(0.45, WALK):.2f}"
             if self.choose_place(plate, self.pointed, first=True):
                 return True
-            print(f"가리킨 곳 {self.pointed}: 놓을 수 없어 거절 → 다시 가리킴")
+            why = "놓을 수 없어" if self.zone_side(*self.spot(self.pointed)) else "카트 옆이라"
+            print(f"가리킨 곳 {self.pointed}: {why} 거절 → 다시 가리킴")
+
+    # ---- 지정한 구역: 레이저로 가리킨 점에서 zone_r 안. 카트 앞을 가리켰으면 카트 옆·뒤로 돌아가지 않는다
+    def zone_side(self, x, y):
+        """점이 카트 앞면보다 앞이면 1, 뒷면보다 뒤면 -1, 그 사이(카트 옆)나 라인 건너편이면 0"""
+        g = self.m.geom("cart").id
+        cx, cy, half = self.m.geom_pos[g][0], self.m.geom_pos[g][1], self.m.geom_size[g][0]
+        if y * cy <= 0:
+            return 0
+        return 1 if x > cx + half else -1 if x < cx - half else 0
+
+    def in_zone(self, points, slot):
+        """점들이 모두 지정한 구역 안인가"""
+        x, y = self.spot(self.pointed or (self.rows[0][0][1] if self.rows else slot))
+        side = self.zone_side(x, y)
+        return side != 0 and all(self.zone_side(px, py) == side and np.hypot(px - x, py - y) <= self.spec["zone_r"]
+                                 for px, py in points)
 
     def spot_step(self, plate, slot):
         """이 판을 놓을 곳을 정해 self.slot 에 둔다"""
         got = self.choose_place(plate, slot)
         if got is None:
             self.add(f"{plate}→{slot} 놓을 수 있나", "거절", [], None, miss=1,
-                     note="놓을 자리가 없음 (줄을 잇지도, 새 줄을 놓지도 못함) → 잡지 않고 알림")
+                     note="지정한 구역에 놓을 자리가 없음 (줄을 잇지도, 새 줄을 놓지도 못함) → 잡지 않고 알림")
             return False
         self.slot = got
         return True
@@ -39,23 +56,33 @@ class PlaceRule:
         e = np.array([x, y]) + u * self.spec["plate_h"] / 2
         return self.pile.height([e - u * s + v * w for s in (0, 0.01, 0.02) for w in np.linspace(-0.15, 0.15, 13)])
 
-    def choose_place(self, plate, slot, first=False):
+    def choose_place(self, plate, slot, first=False, held=False):
         """이 판을 놓을 곳 "x/y" 와 놓을 면의 높이(self.base)를 정한다. 놓을 곳이 없으면 None.
         1) 첫 판은 가리킨 곳  2) 다음 판은 앞 판 바로 바깥쪽 바닥에 모서리를 대고 앞 판에 기대게 (쓰러진 도미노 모양)
-        3) 팔의 한계(거리, 어깨·손목 힘)에 걸리면 옆에 새 줄  4) 얇은 판은 바닥에 못 놓으므로 줄의 마지막 판 위에"""
+        3) 팔의 한계(거리, 어깨·손목 힘)에 걸리면 옆에 새 줄. 지정한 구역을 벗어나지 않는다  4) 얇은 판은 바닥에 못 놓으므로 줄의 마지막 판 위에
+        held: 이미 잡고 무게를 잰 뒤에 다시 정할 때. 첫 판도 가리킨 곳이 안 되면 구역 안에서 팔 쪽으로 당겨 놓는다"""
         if first or not self.rows:
             tries = [] if dict(bs.PLATES)[plate] < THIN else [("첫 판", self.spot(slot))]
+            if held and tries:
+                p = np.array(self.spot(slot))
+                back = (self.arm_base - p) / np.hypot(*(self.arm_base - p))
+                tries += [("첫 판", p + back * k) for k in np.arange(0.05, self.spec["zone_r"], 0.05)]
         elif dict(bs.PLATES)[plate] < THIN:
             tries = [("판 위", c) for c in self.next_in_row(ON_TOP)]
         else:
             tries = [("줄 잇기", c) for c in self.next_in_row(BESIDE)] + [("새 줄", c) for c in self.new_row()]
+        far = self.reach_limit(plate)                        # 이 무게로 팔을 뻗어도 되는 거리
         for how, (x, y) in tries:
+            if np.hypot(*(np.array([x, y]) - self.arm_base)) > far:
+                continue
+            if not self.in_zone([(x, y)], slot):               # 지정한 구역 밖은 보지 않는다
+                continue
             s = f"{x:.3f}/{y:.3f}"
             self.base = 0.0
             self.base = self.surface(s)
             if (how == "판 위") != (self.base > 0) or abs(y) > WALK:
                 continue
-            if self.can_place(plate, s) and self.stays(plate, s, lean=how == "줄 잇기"):
+            if self.can_place(plate, s) and self.stays(plate, s, slot, lean=how == "줄 잇기"):
                 if not first:
                     if how in ("첫 판", "새 줄"):
                         self.rows.append([])
@@ -97,13 +124,14 @@ class PlaceRule:
         return self.pile.height([np.array([x, y]) + i * u + j * v for i in np.linspace(-0.12, 0.14, 6)
                                  for j in np.linspace(-0.17, 0.17, 7)]) == 0
 
-    def stays(self, plate, slot, lean=False):
-        """미리 놓아 보고, 판이 미끄러져 떨어지거나 먼저 놓은 판을 떨어뜨리지 않는지 본다"""
+    def stays(self, plate, slot, pointed, lean=False):
+        """미리 놓아 보고, 판이 미끄러져 떨어지거나 먼저 놓은 판을 떨어뜨리지 않는지, 모든 판이 구역 안에 남는지 본다"""
         th, keep = dict(bs.PLATES)[plate], self.pile.save()
         low = {n: self.pile.lowest(n) for n in self.pile.down}
         self.pile.release(plate, self.lift_path(slot, th))
         ok = self.pile.lowest(plate) > self.base - 0.06 and all(self.pile.lowest(n) > z - 0.02 for n, z in low.items())
         if lean:                                             # 앞 판 위로 다 넘어가지 않고, 아래 모서리가 바닥에 남아 기대야 한다
             ok = ok and self.pile.lowest(plate) < 0.01
+        ok = ok and all(self.in_zone(self.pile.corners(n)[:, :2], pointed) for n in self.pile.down)
         self.pile.load(keep)
         return ok

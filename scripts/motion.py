@@ -73,6 +73,11 @@ class TaskMove(OptMove):
             why = why or ("겹침 " + hit_text(sorted({b for b, _ in bad})))
         c += W_CLEAR * max(0.0, margin * 1000 - clear) / (margin * 1000)
         tau = d.qfrc_bias[dadr]
+        if holding and "elbow_nm" in self.spec:            # 든 무게로는 버틸 수 없는 자세 (팔을 너무 멀리 뻗음)
+            lift, elbow, wrist = np.abs(tau[1:4])
+            if lift > self.spec["lift_nm"] or elbow > self.spec["elbow_nm"] or wrist > self.spec["wrist_nm"]:
+                c += W_HIT
+                why = why or "힘 제한 넘음"
         c += W_WORK * float(np.abs(tau) @ step) + W_TRAVEL * float(step.sum())
         if holding:
             t = tau / self.lim

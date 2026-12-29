@@ -1,9 +1,10 @@
-"""부분별로 나눠 돌리기: 판 1장의 일을 다섯 부분으로 나누고, 바뀌지 않은 부분은 저장된 결과를 다시 쓴다.
+"""부분별로 나눠 돌리기: 판 1장의 일을 여섯 부분으로 나누고, 바뀌지 않은 부분은 저장된 결과를 다시 쓴다.
 
   부분     하는 일                       고치는 파일
   spot     놓을 곳 정하기                place_rule.py
   go       판 앞으로 가기                motion.py
-  pick     잡기, 볼트 대기, 빼내기       pick.py
+  pick     잡기, 볼트 대기, 15mm 빼내기  pick.py
+  weigh    무게 재고 놓을 곳 조정, 빼내기  weigh.py, reach.py
   carry    놓을 자리 위로 옮기기         motion.py
   place    내려놓고 물러나기             lay.py, drop_sim.py  (예전 거치대는 rack.py)
 
@@ -24,19 +25,21 @@ from check_reach import ROOT
 from common import snap
 
 CACHE = ROOT / "logs" / "cache"
-PARTS = ("spot", "go", "pick", "carry", "place")
+PARTS = ("spot", "go", "pick", "weigh", "carry", "place")
 BASE = ("common.py", "check_reach.py", "collision.py", "robots.py")
 MOVE = BASE + ("motion.py", "motion_old.py", "optimizer.py", "planner.py")
-LAY = BASE + ("place_rule.py", "lay.py", "drop_sim.py")
+LAY = BASE + ("place_rule.py", "reach.py", "lay.py", "drop_sim.py")
 # 부분마다: 결과를 정하는 코드, 결과를 정하는 설정, 끝난 뒤 바뀌는 상태
-CODE = dict(point=LAY, spot=LAY, go=MOVE, pick=BASE + ("pick.py",), carry=MOVE, home=MOVE,
+CODE = dict(point=LAY, spot=LAY, go=MOVE, pick=BASE + ("pick.py",), weigh=LAY + ("weigh.py",), carry=MOVE, home=MOVE,
             place=BASE + ("lay.py", "drop_sim.py", "rack.py"))
 MOVE_SET = ("place", "die_R", "place_R")
-SPOT_SET = MOVE_SET + ("spots", "lay_deg", "row_gap", "wrist_nm", "lift_nm", "plate_h")
-SETTING = dict(point=SPOT_SET, spot=SPOT_SET, go=MOVE_SET, pick=MOVE_SET + ("pre", "post", "bolts"), carry=MOVE_SET,
-               home=MOVE_SET, place=MOVE_SET + ("lay_deg", "plate_h", "up_z", "rack_h", "stand_h"))
+SPOT_SET = MOVE_SET + ("spots", "lay_deg", "row_gap", "zone_r", "wrist_nm", "lift_nm", "elbow_nm", "plate_h", "grip_n")
+MOVE_LIMIT = MOVE_SET + ("lift_nm", "elbow_nm", "wrist_nm")
+SETTING = dict(point=SPOT_SET, spot=SPOT_SET, go=MOVE_SET, pick=MOVE_SET + ("pre", "post", "bolts"), carry=MOVE_LIMIT,
+               weigh=SPOT_SET + ("post", "load_max"),
+               home=MOVE_SET, place=MOVE_SET + ("lay_deg", "plate_h", "up_z", "rack_h", "stand_h", "grip_n"))
 CHANGES = dict(point=("pointed",), spot=("slot", "base", "how", "rows"), go=("q", "st"), pick=("q", "st"),
-               carry=("q", "st"), home=("q", "st"), place=("q", "st", "pile", "drops"))
+               weigh=("q", "st", "mass", "slot", "base", "how", "rows"), carry=("q", "st"), home=("q", "st"), place=("q", "st", "pile", "drops"))
 
 
 def code_text(name):
@@ -85,14 +88,14 @@ class StepCache:
     pile, base = None, 0.0
 
     def set_up(self, scene_arrays):
-        self.rows, self.drops, self.last, self.done = [], [], {}, []
+        self.rows, self.drops, self.last, self.done, self.mass = [], [], {}, [], self.W.mass
         self.scene_key = digest(scene_arrays, bs.PLATES, [metrics.plate_mass(t) for _, t in bs.PLATES])
         self.codes = {}
 
     def capture(self):
         """지금 상태 전부. 이것만 있으면 여기서부터 이어서 돌릴 수 있다"""
         return copy.deepcopy(dict(q=self.q, st=snap(self.st), rows=self.rows, slot=self.slot, base=self.base, how=self.how,
-                                  pointed=self.pointed, pile=self.pile and self.pile.save(),
+                                  pointed=self.pointed, mass=self.mass, pile=self.pile and self.pile.save(),
                                   drops=[{k: v for k, v in d.items() if k != "log"} for d in self.drops]))
 
     def restore(self, state):
@@ -102,6 +105,7 @@ class StepCache:
                     self.pile.load(v)
             else:
                 setattr(self, k, v)
+        self.W.mass = self.mass
         self.W.apply(self.st)
         self.sync_pose()
 

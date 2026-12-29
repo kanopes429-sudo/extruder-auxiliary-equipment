@@ -1,8 +1,8 @@
 # 산출물 목록
 
-> 산출물 목록 · 작성 강민구 · 상태 작성 · v2.2
+> 산출물 목록 · 작성 강민구 · 상태 작성 · v2.3
 
-새 컨셉(팀 차터 v2)으로 다시 쓴 문서와 아직인 문서를 구분한다. D01\~D08과 6일차 설계 문서까지 적고, 나머지 설계 문서는 해당 일차를 다시 검토할 때 등록한다.
+새 컨셉(팀 차터 v2)으로 다시 쓴 문서와 아직인 문서를 구분한다. D01\~D08과 7일차 센서 설계서까지 적고, 나머지 설계 문서는 해당 일차를 다시 검토할 때 등록한다.
 
 | ID | 산출물 | 실무 명칭 | 스테이지 | 작성 | 검토 | 다시 볼 일차 | 상태 | 버전 | 파일 | 예전 컨셉 문서 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -17,6 +17,8 @@
 | 설계① | 기능 분해서 | Functional Decomposition | 03 | 강민구 | — | 5 | 초안 | v1.3 | [functions_day05_v1](../day05/functions_day05_v1.md) | [functions_day08](../old_docs/day08/functions_day08.md) (v0.7) |
 | 설계② | 개념 설계서 | Concept Design | 03 | 강민구 | — | 5 | 초안 | v1.1 | [concept_day05_v1](../day05/concept_day05_v1.md) | [concept_day07](../old_docs/day07/concept_day07.md) (v0.5) |
 | 설계③ | 기구 설계서 | Mechanical Design | 03 | 강민구 | — | 6 | 작성 | v1.3 | [mechanism_day06_v1](../day06/mechanism_day06_v1.md) | [mechanism_day07](../old_docs/day07/mechanism_day07.md) (v0.3) |
+| 설계④ | 구동·전기 설계서 | Drive & Electrical Design | 03 | 강민구 | — | 7 | 초안 | v1.0 | [drive_day07_v1](../day07/drive_day07_v1.md) | [drive_day07](../old_docs/day07/drive_day07.md) (v0.2) |
+| 설계⑤ | 센서 설계서 | Sensor Design | 03 | 강민구 | — | 7 | 초안 | v1.0 | [sensors_day07_v1](../day07/sensors_day07_v1.md) | [sensors_day07](../old_docs/day07/sensors_day07.md) (v0.1) |
 | 환경 | 개발 환경 명세 | Development Environment | 03 | 강민구 | — | 5 | 초안 | v1.2 | [env_day05_v1](../day05/env_day05_v1.md) | [env_day07](../old_docs/day07/env_day07.md) (v0.4) |
 
 상태: 다시 쓸 예정 → 초안 → 작성 → 검토 → 승인 (초안: 근거가 다 갖춰지지 않아 고칠 것이 예정된 상태)
@@ -35,4 +37,5 @@
 | v2.2 | 2026-12-28 | f8bf50b | 기구 설계서 v1.0 등록. D03, D04, D06\~D08, 기능 분해서, 개념 설계서, 개발 환경 명세의 새 버전 반영 | 6일차, 맨바닥에 놓는 방식 |
 | v2.2 유지 | 2026-12-28 | b28c175 | 기구 설계서 v1.1 반영 | 6일차 점검 |
 | v2.2 유지 | 2026-12-28 | d5748c1 | 기구 설계서 v1.2 반영 | 6일차 마무리 |
-| v2.2 유지 | 2026-12-29 | 다음 버전에 기록 | 기구 설계서, 기능 분해서 v1.3, 개발 환경 명세 v1.2 반영 | 7일차 |
+| v2.2 유지 | 2026-12-29 | 577ab9c | 기구 설계서, 기능 분해서 v1.3, 개발 환경 명세 v1.2 반영 | 7일차 |
+| v2.3 | 2026-12-29 | 다음 버전에 기록 | 구동·전기 설계서, 센서 설계서 v1.0 등록 | 7일차 |

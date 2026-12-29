@@ -72,8 +72,11 @@ VERSIONS["v4"] = dict(VERSIONS["v3"], wrist_cam=(-0.05, 0.09, 0.035, 20),   # �
 VERSIONS["v5"] = dict(VERSIONS["v4"], place="lay", mode2=None,
                       lay_deg=25,                    # 놓는 각도 °: 집게 턱이 바닥에 안 닿고 판이 스스로 넘어갈 만큼만 (12-28)
                       row_gap=0.05,                  # 줄과 줄 사이 틈 m
+                      zone_r=0.7,                    # 지정한 구역: 레이저로 가리킨 점에서 이 거리 m 안에만 놓는다 (판의 모서리까지)
+                      drive_kg=1.8, grip_n=800.0,    # 집게 구동부 무게 kg (가정, 가로대에 더함 → 집게 4.0kg), 패드 한쪽이 누르는 힘 N (12-29)
+                      load_max=30.0,                 # 집게를 포함해 들 수 있는 무게 kg (제조사 허용 무게)
                       wrist_max=55.0, lay_load=0.8,  # 손목 꺾기 한계 N·m (설명서의 J5 허용 모멘트), 넘으면 안 되는 비율 (임의로 정한 값)
-                      lift_max=800.0, lift_load=0.7, # 어깨 들기 한계 N·m (설명서의 J2 최대 허용 토크), 그중 쓸 비율 (예전 7일차 기준)
+                      lift_max=800.0, elbow_max=460.0, lift_load=0.7,   # 어깨 들기·팔꿈치 한계 N·m (설명서의 최대 허용 토크), 그중 쓸 비율 (직접 정한 값, 12-29)
                       spots=dict(right=((1.91, -0.79), (1.87, -1.24), (1.59, -1.13), (1.60, -0.64), (1.30, -1.03), (1.30, -0.64)),
                                  left=((1.85, 1.20), (1.91, 0.76), (1.61, 0.81), (1.58, 1.18), (1.28, 1.15), (1.21, 0.70))))
 
@@ -170,7 +173,7 @@ def gripper_B(p, pos, quat):
     return f'''
                   <body name="gripper" pos="{pos}" quat="{quat}">
                     <geom name="post" type="box" size="0.02 0.02 {post / 2:.4f}" pos="0 0 {post / 2:.4f}" rgba="0.55 0.55 0.55 1" mass="0.4"/>
-                    <geom name="beam" type="box" size="0.02 {arm_y + aw / 2:.4f} {beam_t / 2:.4f}" pos="0 0 {post + beam_t / 2:.4f}" rgba="0.55 0.55 0.55 1" mass="0.6"/>
+                    <geom name="beam" type="box" size="0.02 {arm_y + aw / 2:.4f} {beam_t / 2:.4f}" pos="0 0 {post + beam_t / 2:.4f}" rgba="0.55 0.55 0.55 1" mass="{0.6 + p.get("drive_kg", 0.0):g}"/>
                     <geom name="arm_near" type="box" size="{xh:.4f} {aw / 2:.4f} {(arm_z1 - arm_z0) / 2:.4f}" pos="{xa:.4f} {-arm_y:.4f} {(arm_z0 + arm_z1) / 2:.4f}" rgba="0.35 0.35 0.35 1" mass="0.35"/>
                     <geom name="arm_far" type="box" size="{xh:.4f} {aw / 2:.4f} {(arm_z1 - arm_z0) / 2:.4f}" pos="{xa:.4f} {arm_y:.4f} {(arm_z0 + arm_z1) / 2:.4f}" rgba="0.35 0.35 0.35 1" mass="0.35"/>
                     <geom name="lip_near" type="box" size="{xh:.4f} {lip_half:.4f} 0.005" pos="{xa:.4f} {-lip_y:.4f} {lip_z:.4f}" rgba="0.35 0.35 0.35 1" mass="0.1"/>
@@ -225,8 +228,8 @@ def path_spec(p, s):
                 place=p["place"], stand_h=p.get("stand_h", 0.0), rack_h=p.get("rack_h", 0.0), plate_h=PLATE_H,
                 die_R=hand_R(p, s, "die"), place_R=hand_R(p, s, "place"), bolts=p["bolts"],
                 **(dict(spots={nm: [x, y] for nm, x, y in lay_spots(p, s)}, lay_deg=p["lay_deg"],
-                        row_gap=p["row_gap"], wrist_nm=p["wrist_max"] * p["lay_load"],
-                        lift_nm=p["lift_max"] * p["lift_load"]) if p["place"] == "lay" else {}))
+                        row_gap=p["row_gap"], zone_r=p["zone_r"], grip_n=p["grip_n"], load_max=p["load_max"], wrist_nm=p["wrist_max"] * p["lay_load"],
+                        lift_nm=p["lift_max"] * p["lift_load"], elbow_nm=p["elbow_max"] * p["lift_load"]) if p["place"] == "lay" else {}))
 
 
 def lay_spots(p, s):

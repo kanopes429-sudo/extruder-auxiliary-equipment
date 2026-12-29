@@ -36,15 +36,21 @@
 | 놓기만 6장 | `uv run python scripts/plan_path.py --version v5 --side right --only place` | 표에 `실패`가 없음. 그림은 `logs/place_right.png` |
 | 한 판의 한 부분만 | `uv run python scripts/plan_path.py --version v5 --side right --only carry --plate P4` | 끝난 상태가 지난번과 같은지 알려 줌. 전체를 한 번 돌린 뒤에 쓴다 |
 | 가리킨 곳에 1장만 | `uv run python scripts/plan_path.py --version v5 --side right --plan P1:1.21/-0.83 --view` | 표에 `25.0° 에서 놓음`. 놓을 수 없는 좌표면 `거절`이 나오고 잡지 않음 |
+| 구동 설계서의 표와 그림 | `uv run python scripts/drive_check.py` | 여섯 줄 모두 `제한 넘음 0개`. 그림은 `docs/day07/img/drive_torque_v1.png` |
+| 집게가 판을 놓치지 않는 힘 | `uv run python scripts/grip_check.py` | 약 1분. 마찰 0.3 줄의 가장 큰 값이 400 |
+| 무게별 가동 범위 | `uv run python scripts/reach.py` | 집게 4.0kg에서 16kg 판 1.32m, 20kg 판 1.16m |
+| 판이 예상보다 무거울 때 | `uv run python scripts/plan_path.py --version v5 --side right --actual P2:24` | P2에 `놓을 곳을 … 로 바꿈`이 나옴 |
+| 카트 넘어짐 | `uv run python scripts/tip_check.py --version v5 --side left --seed 3 --battery-kg 14` | `작업 경로 통과`. 최소 13.0cm |
 | 판정 테스트 | `uv run pytest` | `14 passed` |
 
-경로 계산은 판마다 다섯 부분으로 나뉜다. 코드를 고친 뒤 전체 명령을 다시 돌리면, 고친 부분과 그 영향을 받는 뒷부분만 계산한다. 저장된 결과(`logs/cache/`)는 지워도 되고, `--fresh`를 붙이면 쓰지 않는다.
+경로 계산은 판마다 여섯 부분으로 나뉜다. 코드를 고친 뒤 전체 명령을 다시 돌리면, 고친 부분과 그 영향을 받는 뒷부분만 계산한다. 힘이나 최고 속도를 넘는 구간은 마지막에 자동으로 늦춘다(`timing.py`). 저장된 결과(`logs/cache/`)는 지워도 되고, `--fresh`를 붙이면 쓰지 않는다.
 
 | 부분 (`--only`) | 하는 일 | 고칠 파일 |
 |---|---|---|
 | `spot` | 놓을 곳 정하기 | `place_rule.py` |
 | `go` | 판 앞으로 가기 | `motion.py` |
-| `pick` | 잡기, 볼트 대기, 빼내기 | `pick.py` |
+| `pick` | 잡기, 볼트 대기, 15mm 빼내기 | `pick.py` |
+| `weigh` | 무게를 재고 놓을 곳 조정, 앞으로 빼내기 | `weigh.py`, `reach.py` |
 | `carry` | 놓을 자리 위로 옮기기 | `motion.py` |
 | `place` | 내려놓고 물러나기 | `lay.py`, `drop_sim.py` |
 
@@ -61,4 +67,5 @@
 | v0.1 \~ v0.4 | 2026-11-30 \~ 12-16 | c75c727 \~ 2895ec0 | 과정 공통 환경, UR20과 P3020 모델, 실행 명령 | [5일차](../old_docs/day05/env_day05.md), [v0.4](../old_docs/day07/env_day07.md) |
 | v1.0 | 2026-12-28 | fd798b3 | 과정 공통 표와 다른 점을 적고, 명령을 장면 v4 기준으로 줄임 | 새 컨셉과 장면 v4 |
 | v1.1 | 2026-12-28 | f8bf50b | 모드 1 명령을 장면 v5로 바꾸고, 가리킨 곳에 1장만 놓는 명령을 더함 | 장면 구성표 v1.1 |
-| v1.2 | 2026-12-29 | 다음 버전에 기록 | 경로 계산을 부분별로 돌리는 명령과 부분마다 고칠 파일을 더함 | 7일차 코드 분할. 고친 부분만 다시 계산하기 위해 |
+| v1.2 | 2026-12-29 | 577ab9c | 경로 계산을 부분별로 돌리는 명령과 부분마다 고칠 파일을 더함 | 7일차 코드 분할. 고친 부분만 다시 계산하기 위해 |
+| v1.2 유지 | 2026-12-29 | 다음 버전에 기록 | 구동 확인과 카트 넘어짐 명령을 더함 | 구동·전기 설계서 v1.0 |

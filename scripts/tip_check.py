@@ -65,9 +65,11 @@ def main():
     ap.add_argument("--side", default="right", choices=["right", "left"])
     ap.add_argument("--battery-x", type=float, default=0.0, help="배터리 위치: 카트 중심에서 x m")
     ap.add_argument("--battery-y", type=float, default=0.0, help="배터리 위치: 카트 중심에서 y m")
+    ap.add_argument("--seed", type=int, default=0, help="가리킬 곳을 정하는 난수 씨앗 (plan_path.py 와 같음)")
+    ap.add_argument("--battery-kg", type=float, default=BATTERY, help="배터리 무게 kg")
     a = ap.parse_args()
 
-    r = pp.run_case(a.version, a.side, "task", quiet=True, write_logs=False)
+    r = pp.run_case(a.version, a.side, "task", quiet=True, write_logs=False, seed=a.seed)
     m, d, qadr, mount, job = r["m"], r["d"], r["qadr"], r["mount"], r["job"]
     R = robots.R
     gid = m.body("gripper").id
@@ -85,7 +87,7 @@ def main():
         rect = (min(lx), max(lx), min(ly), max(ly))
     fixed = [(CART_FRAME, np.array([cx, cy, m.geom_size[cart][2]])),
              (CART_GEAR, np.array([cx, cy, GEAR_Z])),
-             (BATTERY, np.array([cx + a.battery_x, cy + a.battery_y, BATT_Z]))]
+             (a.battery_kg, np.array([cx + a.battery_x, cy + a.battery_y, BATT_Z]))]
     m_fixed = sum(w for w, _ in fixed)
     c_fixed = sum(w * c for w, c in fixed) / m_fixed
 
@@ -139,7 +141,7 @@ def main():
     what = "받침 다리" if legs else "바퀴 받침"
     print(f"\n{a.version} {a.side}  {R.label}  카트 {2 * hx:.2f} × {2 * hy:.2f} m, {what} {rect[1] - rect[0]:.2f} × {rect[3] - rect[2]:.2f} m"
           f" (x {rect[0]:.2f}~{rect[1]:.2f}, y {rect[2]:.2f}~{rect[3]:.2f})")
-    print(f"가정: 카트 구조 {CART_FRAME:g}kg + 장치 {CART_GEAR:g}kg + 배터리 {BATTERY:g}kg "
+    print(f"가정: 카트 구조 {CART_FRAME:g}kg + 장치 {CART_GEAR:g}kg + 배터리 {a.battery_kg:g}kg "
           f"(배터리 위치 카트 중심 +{a.battery_x:.2f}, +{a.battery_y:.2f} m, 높이 {BATT_Z} m)")
     ms = [r_[7] for r_ in rows]
     print(f"\n[작업 경로 전체 {len(rows)} 프레임]  받침 가장자리까지 남는 거리: 최소 {min(ms) * 100:.1f} cm, 평균 {np.mean(ms) * 100:.1f} cm")
@@ -193,7 +195,8 @@ def main():
     ax.legend(loc="upper left", fontsize=8, bbox_to_anchor=(1.01, 1.0))
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    img = ROOT / "docs" / "img" / f"tip_{a.version}_{a.side}.png"
+    img = ROOT / "docs" / ("day07/img" if a.version == "v5" else "img") / f"tip_{a.version}_{a.side}.png"
+    img.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(img, dpi=110)
     print("저장:", img.relative_to(ROOT))
 

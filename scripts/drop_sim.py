@@ -13,8 +13,9 @@ MU, MU_FLOOR = 0.3, 0.5
 
 
 class Pile:
-    def __init__(self, m, plates, masses, size):
-        """m: 장면 모델(집게 모양을 읽음), plates: [(이름, 두께 m)], masses: {이름: kg}, size: (폭, 높이) m"""
+    def __init__(self, m, plates, masses, size, grip=340.0):
+        """m: 장면 모델(집게 모양을 읽음), plates: [(이름, 두께 m)], masses: {이름: kg}, size: (폭, 높이) m, grip: 패드 한쪽이 누르는 힘 N"""
+        self.grip = grip
         self.th, self.names, self.size = dict(plates), [n for n, _ in plates], size
         d = mujoco.MjData(m)
         mujoco.mj_forward(m, d)
@@ -106,7 +107,7 @@ class Pile:
             d.qpos[m.joint(f"pad{k}").qposadr[0]] = 0.002
         d.qvel[:], d.qacc_warmstart[:] = 0, 0
         mujoco.mj_forward(m, d)
-        F = max(340.0, 17.0 * self.masses[plate])
+        F = self.grip
         bid = m.body(plate).id
         corners = np.array([[a, b, c] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]) * m.geom(plate).size
         before = {n: self.d.qpos[self._q(n)][:3].copy() for n in self.down if n != plate}
@@ -117,7 +118,8 @@ class Pile:
         while d.time - t0 < end + 3.0:
             t = d.time - t0
             grip = np.clip(1 - (t - hold) / open_s, 0, 1) if t > hold else 1.0
-            d.ctrl[:] = F * grip if grip > 0 else -20.0
+            now = min(F, 340.0 + (F - 340.0) * t / 0.2) if F > 340.0 else F      # 한순간에 세게 조이면 판이 튕기므로 0.2초에 걸쳐 조인다
+            d.ctrl[:] = now * grip if grip > 0 else -20.0
             if t > hold + open_s:
                 w = min(1.0, (t - hold - open_s) / lift_s) * (len(path) - 1)
                 k = min(int(w), len(path) - 2)

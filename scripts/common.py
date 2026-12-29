@@ -74,6 +74,7 @@ class World:
         self.quat0 = {n: m.geom_quat[g].copy() for n, g in self.pl.ids.items()}
         self.gid = m.body("gripper").id
         self.m0, self.ip0 = float(m.body_mass[self.gid]), m.body_ipos[self.gid].copy()
+        self.mass = {}                                   # 로봇이 잰 판 무게 kg. 재기 전에는 두께로 어림한 값을 쓴다
 
     def payload(self, plate):
         """들고 있는 판 무게를 집게 몸체 질량·무게중심에 더한다 (토크 계산용). plate=None 이면 되돌림"""
@@ -81,7 +82,9 @@ class World:
         if plate is None:
             m.body_mass[g], m.body_ipos[g] = self.m0, self.ip0
             return
-        mp = metrics.plate_mass(2 * (m.geom_size[self.pl.ids[plate], 0] + 0.0005))
+        mp = self.mass.get(plate)
+        if mp is None:
+            mp = metrics.plate_mass(2 * (m.geom_size[self.pl.ids[plate], 0] + 0.0005))
         hp = m.geom_pos[self.pl.held]
         m.body_mass[g] = self.m0 + mp
         m.body_ipos[g] = (self.m0 * self.ip0 + mp * hp) / (self.m0 + mp)

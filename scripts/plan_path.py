@@ -46,12 +46,16 @@ from motion_old import Job, OptMove, RuleMove
 from pick import Pick
 from place_rule import PlaceRule
 from rack import Rack
+from reach import Reach
 from report import place_picture, play, verdict
 from steps import CACHE, PARTS, StepCache, gap_text, same, save
+from timing import slow_down
+from weigh import Weigh
 
 
-class Steps(StepCache, PlaceRule, Pick, Lay, Rack):
-    """작업 순서. 판마다 spot(놓을 곳) → go(판 앞으로) → pick(잡아 빼기) → carry(자리 위로) → place(내려놓기)"""
+class Steps(StepCache, PlaceRule, Reach, Pick, Weigh, Lay, Rack):
+    """작업 순서. 판마다 spot(놓을 곳) → go(판 앞으로) → pick(잡아 조금 빼기) → weigh(무게 재고 조정) → carry(자리 위로) → place(내려놓기)"""
+    actual = {}       # 실제 판 무게 kg (두께로 어림한 값과 다를 때만). 로봇은 weigh 에서 재기 전까지 모른다
     jump = False      # True 면 옮겨 가는 길을 찾지 않고 목표 자세로 바로 건너뛴다 (놓기만 빠르게 볼 때)
 
     def travel(self, name, p1, o1, plate, tail=None):
@@ -78,8 +82,8 @@ class Steps(StepCache, PlaceRule, Pick, Lay, Rack):
             lo, hi = self.ik[2], self.ik[3]
             near0 = (self.q + np.pi) % (2 * np.pi) - np.pi
             self.q = np.where((near0 >= lo) & (near0 <= hi), near0, self.q)
-            mass = {n: metrics.plate_mass(t) for n, t in bs.PLATES}
-            self.pile = Pile(self.m, bs.PLATES, mass, (bs.PLATE_W, bs.PLATE_H))
+            mass = {n: self.real_kg(n) for n, _ in bs.PLATES}
+            self.pile = Pile(self.m, bs.PLATES, mass, (bs.PLATE_W, bs.PLATE_H), self.spec["grip_n"])
             self.lay_yaw(1.0, 1.0)                           # 어깨 축의 위치를 미리 재 둔다
         self.sync_pose()
         self.frames.append((self.q.copy(), snap(self.st), -1))
@@ -87,17 +91,20 @@ class Steps(StepCache, PlaceRule, Pick, Lay, Rack):
     def run_part(self, part, plate, slot):
         """판 1장의 한 부분만 실행한다. slot 은 계획에 적힌 곳 (spot 만 씀)"""
         if part == "spot":
-            return self.step(part, plate, lambda: self.spot_step(plate, slot), (slot, self.pile.save(), self.rows))
+            return self.step(part, plate, lambda: self.spot_step(plate, slot), (slot, self.pile.save(), self.rows, self.mass))
         if part == "go":
             return self.step(part, plate, lambda: self.go(plate), self.go_target(plate))
         if part == "pick":
             return self.step(part, plate, lambda: self.pick(plate))
+        if part == "weigh":
+            return self.step(part, plate, lambda: self.weigh(plate, slot),
+                             (slot, self.slot, self.base, self.pile.save(), self.rows, self.mass, self.real_kg(plate)))
         if part == "carry":
             p, o, tail = target = (self.lay_target if self.lay else self.rack_target)(plate)
             name = f"{plate}→{self.slot} {'자리' if self.lay else '칸'} 위로"
-            return self.step(part, plate, lambda: self.travel(name, p, o, plate, tail=tail), target)
+            return self.step(part, plate, lambda: self.travel(name, p, o, plate, tail=tail), (target, self.mass.get(plate)))
         if self.lay:
-            return self.step(part, plate, lambda: self.lay_down(plate), (self.slot, self.base, self.how, self.pile.save()))
+            return self.step(part, plate, lambda: self.lay_down(plate), (self.slot, self.base, self.how, self.pile.save(), self.mass.get(plate), self.real_kg(plate)))
         return self.step(part, plate, lambda: self.rack_down(plate), (self.slot, self.rack_xy()))
 
     def run(self, plan):
@@ -109,6 +116,8 @@ class Steps(StepCache, PlaceRule, Pick, Lay, Rack):
             plan = [(p, self.pointed if s == "?" else s) for p, s in plan]
         for plate, slot in plan:
             self.slot = slot
+            if self.jump:
+                self.mass[plate] = self.real_kg(plate)       # 재는 동작을 건너뛰므로 잰 것으로 친다
             if self.lay and not self.run_part("spot", plate, slot):
                 break
             if self.jump:                                    # 잡아서 뺀 것으로 치고 놓기로 건너뛴다
@@ -118,11 +127,13 @@ class Steps(StepCache, PlaceRule, Pick, Lay, Rack):
                 self.travel(f"{plate} 자리 위로", p, o, plate, tail=tail)
             elif not (self.run_part("go", plate, slot) and self.run_part("pick", plate, slot)):
                 continue
+            elif self.lay and not self.run_part("weigh", plate, slot):
+                break                                        # 판을 붙잡은 채 멈추고 알린다
             else:
                 self.run_part("carry", plate, slot)
             self.run_part("place", plate, slot)
         self.W.apply(self.st)
-        if not self.jump:
+        if not self.jump and self.st["carry"] is None:
             self.step("home", None, lambda: self.travel("대기로", self.ready_p, self.die_q, None), self.ready_p)
         self.W.apply(dict(removed=[], carry=None, placed={}))
 
@@ -163,7 +174,7 @@ class TaskJob(Steps, TaskMove):
 
 
 def run_case(version="v2", side="right", motion="task", plan=None, payload=None, cart_dx=0.0, cart_dy=0.0,
-             seed=0, tag=None, quiet=False, write_logs=True, only=None, plate=None, fresh=False):
+             seed=0, tag=None, quiet=False, write_logs=True, only=None, plate=None, fresh=False, actual=None):
     """한 조건으로 작업 경로를 만들고 결과(job, 지표 요약)를 돌려준다. sweep.py 가 여러 조건으로 부른다."""
     scene = ROOT / "scenes" / f"scene_{version}_{side}.xml"
     info = json.loads((ROOT / "scenes" / f"targets_{version}_{side}.json").read_text(encoding="utf-8"))
@@ -201,7 +212,9 @@ def run_case(version="v2", side="right", motion="task", plan=None, payload=None,
             raise SystemExit("--motion rrt 는 부분별로 돌릴 수 없습니다.")
         job.run(plan_l)
     else:
-        job.fresh = fresh
+        job.fresh, job.actual = fresh, actual or {}
+        if actual:                                       # 무게를 바꿔 본 결과로 평소 기록을 덮어쓰지 않는다
+            last, write_logs = last.with_name(last.stem + "_actual.pkl"), False
         if only == "place" and not plate:
             if spec["place"] != "lay":
                 raise SystemExit("판을 정하지 않은 --only place 는 장면 v5 에서만 됩니다. --plate 를 함께 적으세요.")
@@ -215,6 +228,10 @@ def run_case(version="v2", side="right", motion="task", plan=None, payload=None,
         else:
             job.run(plan_l)
             save(last, dict(scene=job.scene_key, steps=job.last, pointed=job.pointed))
+            if "elbow_nm" in spec:                       # 장면 v5: 힘·속도 제한을 넘는 구간만 늦춘다
+                slow_down(job)
+                late = [t for t in job.timing if t["slow"] > 1]
+                print(f"늦춘 구간 {len(late)}개{': ' if late else ''}" + ", ".join(f"{t['name']} {t['sec']:.2f}→{t['new_sec']:.2f}초" for t in late))
     if only:
         write_logs = False                              # 일부만 돌린 결과로 기록을 덮어쓰지 않는다
     sec = time.time() - t0
@@ -267,6 +284,7 @@ def main():
                     help="한 부분만 실행: spot 놓을 곳, go 판 앞으로, pick 잡아 빼기, carry 자리 위로, place 내려놓기. "
                          "place 는 --plate 없이 쓰면 놓을 곳 정하기와 놓기만 6장 이어서 한다")
     ap.add_argument("--plate", default=None, help="--only 와 함께: 이 판만 (예: P4 또는 P4,P5). 지난번 전체 실행의 상태에서 시작")
+    ap.add_argument("--actual", default=None, help="실제 판 무게 kg 를 어림값과 다르게 (예: P1:24,P5:26). 로봇은 잡아서 재 본 뒤에 안다")
     ap.add_argument("--fresh", action="store_true", help="저장된 결과를 쓰지 않고 다시 계산")
     ap.add_argument("--view", action="store_true", help="뷰어에서 경로 재생")
     ap.add_argument("--speed", type=float, default=1.0, help="재생 속도 배수")
@@ -274,7 +292,8 @@ def main():
     if a.plate and not a.only:
         ap.error("--plate 는 --only 와 함께 씁니다 (예: --only carry --plate P4)")
     r = run_case(a.version, a.side, a.motion, a.plan, a.payload, a.cart_dx, a.cart_dy, a.seed, a.tag, only=a.only,
-                 plate=a.plate, fresh=a.fresh)
+                 plate=a.plate, fresh=a.fresh,
+                 actual={p: float(w) for p, w in (x.split(":") for x in a.actual.split(","))} if a.actual else None)
     if a.version == "v5" and a.only in (None, "place") and r["job"].drops:
         print("놓은 모습 그림:", place_picture(r["job"], ROOT / "logs" / f"place_{a.side}.png"))
     if a.view:

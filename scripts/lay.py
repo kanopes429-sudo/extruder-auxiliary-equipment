@@ -7,6 +7,7 @@ import robots
 from check_reach import POS_OK_MM, ROT_OK_DEG, solve_ik, unwrap
 from collision import MARGIN_FINE, MARGIN_FREE
 from common import STEP, branch, ik_candidates, quat_of, snap
+from reach import STILL
 
 LAY_HOLD = 75        # 집게를 천천히 푸는 시간 (칸 수, 1칸 0.02초 = 1.5초)
 HIGH, LOW = 0.35, 0.06   # 자리 위에 세워 든 모서리 높이, 기울이기 시작하는 높이 m
@@ -91,15 +92,15 @@ class Lay:
         return ok
 
     def force_ok(self):
-        """미리 풀어 본 동작에서 어깨 들기와 손목 꺾기 힘이 한계 안인가"""
+        """미리 풀어 본 동작에서 어깨 들기, 팔꿈치, 손목 꺾기 힘이 한계 안인가 (멈춰 있을 때의 힘)"""
         qadr, dadr = self.ik[0], self.ik[1]
         for q, _, _ in self.frames[::5]:
             self.d.qpos[:] = 0
             self.d.qpos[qadr] = q
             self.d.qvel[:] = 0
             mujoco.mj_forward(self.m, self.d)
-            lift, wrist = np.abs(self.d.qfrc_bias[dadr[[1, 3]]])
-            if lift > self.spec["lift_nm"] or wrist > self.spec["wrist_nm"]:
+            lift, elbow, wrist = np.abs(self.d.qfrc_bias[dadr[1:4]])
+            if lift > STILL * self.spec["lift_nm"] or elbow > STILL * self.spec["elbow_nm"] or wrist > STILL * self.spec["wrist_nm"]:
                 return False
         return True
 
