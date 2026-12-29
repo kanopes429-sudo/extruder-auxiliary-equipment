@@ -13,7 +13,10 @@ from steps import CACHE, code_text, digest, save
 
 DT = 0.02            # 1칸의 시간 s
 WIDTH = 0.05         # 떨림을 거르는 폭 s
-STEP_UP = 1.1        # 넘으면 이만큼씩 늦춰 본다
+STEP_UP = 1.01       # 넘으면 이만큼씩 늦춰 본다 (필요 이상으로 늦추지 않게 1%씩)
+SPEED_CAP = 0.5      # 관절 최고 속도 가운데 쓰는 비율 (안전 개념: 최고 50%)
+# 천천히 해야 하는 구간의 가장 짧은 시간 s (임시값): 당기는 힘과 모서리가 닿은 것을 재며 멈출 수 있게
+MIN_SEC = {"잡기": 1.5, "15mm 빼냄": 0.5, "앞으로 빼냄": 1.5, "모서리 대기": 1.0}
 SLOWEST = 40.0       # 이보다 늦춰야 하면 포기 (멈춰 있어도 넘는 자세)
 
 
@@ -59,7 +62,7 @@ def over(job, r):
     sp = job.spec
     f = r["force"]
     return (f[1] > sp["lift_nm"] or f[2] > sp["elbow_nm"] or f[3] > sp["wrist_nm"]
-            or bool((np.degrees(r["speed"]) > robots.R.speed_deg).any()))
+            or bool((np.degrees(r["speed"]) > SPEED_CAP * robots.R.speed_deg).any()))
 
 
 def slow_down(job):
@@ -85,6 +88,11 @@ def slow_down(job):
             job.W.apply(frames[idx[0]][1])
             slow, first = 1.0, measure(job, q)
             last, new = first, q
+            least = next((s for k, s in MIN_SEC.items() if job.segs[si]["name"].endswith(" " + k)), 0.0)
+            if (len(q) - 1) * DT < least:                    # 너무 빠른 구간은 먼저 정한 시간까지 늦춘다
+                slow = least / ((len(q) - 1) * DT)
+                new, _ = resample(q, slow)
+                last = measure(job, new)
             stuck = over(job, dict(first, force=first["still"], speed=first["speed"] * 0))      # 멈춰 있어도 넘으면 늦춰도 소용없다
             while not stuck and over(job, last) and slow < SLOWEST:
                 slow *= STEP_UP
@@ -108,7 +116,7 @@ def slow_down(job):
         out += [(x, snap(frames[idx[max(int(np.floor(w + 1e-9)) - 1, 0)]][1]), si) for x, w in zip(new[1:], at[1:])]
         sg = job.segs[si]
         sg["steps"] = len(new) - 1
-        sg["note"] = (sg["note"] + " · " if sg["note"] else "") + f"힘·속도 제한 때문에 {t['slow']:.1f}배 늦춤"
+        sg["note"] = (sg["note"] + " · " if sg["note"] else "") + f"{t['slow']:.2f}배 늦춤 (힘·속도 제한, 천천히 할 구간)"
         if not t["ok"]:
             sg["bad"] = sorted(set(sg["bad"]) | {"늦춰도 힘 제한을 넘음"})
     job.frames = out

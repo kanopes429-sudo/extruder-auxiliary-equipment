@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="700" viewBox="0 0 1100 700" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><title>상태 기계 (모드 1)</title><rect width="1100" height="700" fill="#fff"/><defs>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#222"/></marker>
+</defs>
+<rect x="20" y="66" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="90.0" y="93.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S0 대기</text>
+<text x="90.0" y="113.0" font-size="13" text-anchor="middle" fill="#222">제한 없음</text>
+<rect x="210" y="66" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="280.0" y="93.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S1 가리킨 곳 찾기</text>
+<text x="280.0" y="113.0" font-size="13" text-anchor="middle" fill="#222">5초</text>
+<rect x="400" y="66" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="470.0" y="93.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S2 놓을 자리 확인</text>
+<text x="470.0" y="113.0" font-size="13" text-anchor="middle" fill="#222">7초</text>
+<rect x="580" y="66" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="650.0" y="93.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S3 판 앞으로 가기</text>
+<text x="650.0" y="113.0" font-size="13" text-anchor="middle" fill="#222">17초</text>
+<rect x="760" y="66" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="830.0" y="93.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S4 잡기</text>
+<text x="830.0" y="113.0" font-size="13" text-anchor="middle" fill="#222">4초</text>
+<rect x="940" y="66" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="1010.0" y="93.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S5 지시 기다리기</text>
+<text x="1010.0" y="113.0" font-size="13" text-anchor="middle" fill="#222">붙잡고 있음</text>
+<rect x="940" y="450" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="1010.0" y="477.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S6 빼내기, 무게</text>
+<text x="1010.0" y="497.0" font-size="13" text-anchor="middle" fill="#222">4초</text>
+<rect x="760" y="450" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="830.0" y="477.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S7 옮기기</text>
+<text x="830.0" y="497.0" font-size="13" text-anchor="middle" fill="#222">14초</text>
+<rect x="580" y="450" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="650.0" y="477.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S8 내려놓기</text>
+<text x="650.0" y="497.0" font-size="13" text-anchor="middle" fill="#222">5초</text>
+<rect x="400" y="450" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="470.0" y="477.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S9 풀고 물러나기</text>
+<text x="470.0" y="497.0" font-size="13" text-anchor="middle" fill="#222">5초</text>
+<rect x="20" y="450" width="140" height="64" rx="7" fill="#e2f4e6" stroke="#15803d" stroke-width="1.6"/>
+<text x="90.0" y="477.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S10 대기 자세로</text>
+<text x="90.0" y="497.0" font-size="13" text-anchor="middle" fill="#222">6초</text>
+<rect x="112" y="215" width="788" height="40" rx="7" fill="#fff7f3" stroke="#c2410c" stroke-width="1.6"/>
+<text x="506.0" y="240.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S11 알리고 기다리기 (빈손)</text>
+<rect x="478" y="350" width="522" height="40" rx="7" fill="#fff7f3" stroke="#c2410c" stroke-width="1.6"/>
+<text x="739.0" y="375.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">S12 붙잡은 채 알리기</text>
+<rect x="590" y="286" width="150" height="28" rx="7" fill="#fff" stroke="#888" stroke-width="1.6"/>
+<text x="665.0" y="305.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">멈춘 단계</text>
+<path class="arrow" id="t1" d="M160 86L210 86" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="185.0" y="80" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">1</text>
+<path class="arrow" id="t4" d="M210 112L160 112" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="185" y="128" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">3</text>
+<path class="arrow" id="t2" d="M90 66L90 36L470 36L470 66" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="280" y="30" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">2</text>
+<path class="arrow" id="t3" d="M145 130L145 215" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="139" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">2-1</text>
+<path class="arrow" id="t5" d="M255 130L255 215" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="249" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">3-1</text>
+<path class="arrow" id="t27" d="M310 215L310 130" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="304" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">복구 1</text>
+<path class="arrow" id="t6" d="M540 98L580 98" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="560.0" y="92" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">4</text>
+<path class="arrow" id="t7" d="M445 130L445 215" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="439" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">4-1</text>
+<path class="arrow" id="t28" d="M500 215L500 130" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="494" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">복구 2</text>
+<path class="arrow" id="t8" d="M720 86L760 86" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="740.0" y="80" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">5</text>
+<path class="arrow" id="t11" d="M760 112L720 112" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="740" y="128" font-size="12" text-anchor="middle" fill="#c2410c" font-weight="bold">6-1</text>
+<path class="arrow" id="t9" d="M650 130L650 215" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="644" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">5-1</text>
+<path class="arrow" id="t10" d="M900 98L940 98" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="920.0" y="92" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">6</text>
+<path class="arrow" id="t12" d="M805 130L805 215" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="799" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">6-2</text>
+<path class="arrow" id="t29" d="M860 215L860 130" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="854" y="176.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">복구 3</text>
+<path class="arrow" id="t13" d="M1050 130L1050 450" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="1044" y="294.0" font-size="12" text-anchor="end" fill="#15803d" font-weight="bold">7</text>
+<path class="arrow" id="t14" d="M970 130L970 350" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="964" y="244.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">7-1</text>
+<path class="arrow" id="t15" d="M940 482L900 482" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="920.0" y="476" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">8</text>
+<path class="arrow" id="t16" d="M970 450L970 390" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="964" y="424.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">8-1</text>
+<path class="arrow" id="t17" d="M760 470L720 470" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="740.0" y="464" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">9</text>
+<path class="arrow" id="t20" d="M720 496L760 496" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="740" y="512" font-size="12" text-anchor="middle" fill="#c2410c" font-weight="bold">10-1</text>
+<path class="arrow" id="t18" d="M830 450L830 390" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="824" y="424.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">9-1</text>
+<path class="arrow" id="t19" d="M580 482L540 482" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="560.0" y="476" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">10</text>
+<path class="arrow" id="t21" d="M650 450L650 390" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="644" y="424.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">10-2</text>
+<path class="arrow" id="t22" d="M400 482L160 482" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="280.0" y="476" font-size="12" text-anchor="middle" fill="#15803d" font-weight="bold">11</text>
+<path class="arrow" id="t23" d="M430 450L430 255" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="424" y="356.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">11-1</text>
+<path class="arrow" id="t24" d="M534 450L534 390" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="528" y="424.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">11-2</text>
+<path class="arrow" id="t32" d="M494 390L494 450" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="488" y="424.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">복구 6</text>
+<path class="arrow" id="t25" d="M55 450L55 130" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#g)"/>
+<text x="49" y="294.0" font-size="12" text-anchor="end" fill="#15803d" font-weight="bold">12</text>
+<path class="arrow" id="t26" d="M125 450L125 255" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="119" y="356.5" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">12-1</text>
+<path class="arrow" id="t30" d="M152 255L152 450" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="176" y="356" font-size="12" text-anchor="middle" fill="#c2410c" font-weight="bold">복구 4</text>
+<path class="arrow" id="t31" d="M665 350L665 314" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#r)"/>
+<text x="659" y="336.0" font-size="12" text-anchor="end" fill="#c2410c" font-weight="bold">복구 5</text>
+<rect x="20" y="560" width="310" height="34" rx="7" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="175.0" y="582.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">팔·집게가 움직이는 중 + 다가온 것 1.0m 안</text>
+<rect x="20" y="614" width="310" height="34" rx="7" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="175.0" y="636.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">모든 상태 + 정지·끊김·부딪힘 등</text>
+<rect x="450" y="560" width="200" height="88" rx="7" fill="#222" stroke="#222" stroke-width="1.6"/>
+<text x="550.0" y="599.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">S13 정지</text>
+<text x="550.0" y="619.0" font-size="13" text-anchor="middle" fill="#fff">쥔 물건은 놓지 않음</text>
+<rect x="800" y="560" width="280" height="88" rx="7" fill="#fff" stroke="#888" stroke-width="1.6"/>
+<text x="940.0" y="599.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">멈추기 전 상태</text>
+<text x="940.0" y="619.0" font-size="13" text-anchor="middle" fill="#222">판을 들었으면 33%로 시작</text>
+<path class="arrow" id="t33" d="M330 577L450 577" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#k)"/>
+<text x="390.0" y="571" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">정지 1</text>
+<path class="arrow" id="t34" d="M330 631L450 631" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#k)"/>
+<text x="390.0" y="625" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">정지 2</text>
+<path class="arrow" id="t35" d="M650 580L800 580" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#k)"/>
+<text x="725" y="574" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">정지 3</text>
+<text x="725" y="597" font-size="12" text-anchor="middle" fill="#222">다가온 것이 물러남</text>
+<path class="arrow" id="t36" d="M650 628L800 628" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#k)"/>
+<text x="725" y="622" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">정지 4</text>
+<text x="725" y="645" font-size="12" text-anchor="middle" fill="#222">원인을 없앤 뒤 실행</text>
+<text x="20" y="682" font-size="13" text-anchor="start" fill="#555">초록 실선 = 정상 순서 · 주황 점선 = 실패와 복구 · 검정 = 정지 · 화살표 번호 = 전이표 번호</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplZjJiNzhhNi04MzNhLTQ2ZDAtOWNhOC1lYjllNWI4MTc4NWUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKaBFP/2w5y7U0b4168HfkIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkYzljMGNlYi05YzliLTQxYTYtYTlkMS0zOTJhODEwOTU4NzBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNovpO2s/BwdqmuqNSatKHe+gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg0dQn+G3u+wzDfoc/SkScow23Ig/h3z3jCnLGHMy+V4ykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaEYW6WrT+TE4cW5B7Ar1vZIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKe9sPUhg1wplrNAdQivXgMoO2TUGdH6daYT3NHJpS3JZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTqPZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmVmMmI3OGE2LTgzM2EtNDZkMC05Y2E4LWViOWU1YjgxNzg1ZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjk1MmY4MTU3LTQ1NzEtNDNmYi1iOTYzLWU5MTM0NzU3M2FjNnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDR1Cf4be77DMN+hz9KRJyjDbciD+HfPeMKcsYczL5XjKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggOe0KsgzZtJfM6v8nmryYzwCbaiw99oPyoI+1USSEKBWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggLrb4kqgG5dTBxHTGuaOHg3XJPbSI9lJ/QV2RDuGiPxN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNNHiEEaY3hr5EYkanT56nNAvFNf2w8uGOn/K6UfX/yZuq3myv/R5eyMooWJR5WnmmzGdZVIDESp0RlnhYrTu5c=</c2pa:manifest></metadata></svg>

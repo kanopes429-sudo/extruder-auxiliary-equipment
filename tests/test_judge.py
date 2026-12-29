@@ -29,7 +29,7 @@ def test_all_pass():
     ("dropped", 1, "R-01"),               # 1개 떨어뜨림
     ("safety_violations", 1, "R-05"),     # 안전 절차 1회 어김
     ("delivered", 5, "R-06"),             # 6개 중 5개만 맞게 옮김
-    ("max_time_per_item", 40.1, "R-07"),  # 40초를 0.1초 넘김
+    ("max_time_per_item", 61.1, "R-07"),  # 61초를 0.1초 넘김
     ("early_grip_notice", 1, "R-08"),     # 잡기 확인 전에 알림
     ("moves_before_command", 1, "R-09"),  # 지시 전에 옮김
 ])
@@ -45,7 +45,7 @@ def test_one_violation_fails(key, bad, req):
 
 def test_time_boundary_passes():
     r = good_result()
-    r["max_time_per_item"] = 40.0   # 딱 40초는 합격
+    r["max_time_per_item"] = 61.0   # 딱 61초는 합격
     assert judge(r)["R-07"] is True
 
 

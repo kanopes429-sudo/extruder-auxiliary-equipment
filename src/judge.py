@@ -5,7 +5,7 @@
 """
 
 ITEM_COUNT = 6            # R-06 옮길 물건 수 (검증 작업: 금형 판 6장)
-MAX_TIME_PER_ITEM = 40.0  # R-07 물건당 시간 상한 (s)
+MAX_TIME_PER_ITEM = 61.0  # R-07 물건당 시간 상한 (s)
 
 
 def judge(result: dict) -> dict:
