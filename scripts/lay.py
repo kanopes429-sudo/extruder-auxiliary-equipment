@@ -12,6 +12,8 @@ from reach import STILL
 LAY_HOLD = 75        # 집게를 천천히 푸는 시간 (칸 수, 1칸 0.02초 = 1.5초)
 HIGH, LOW = 0.35, 0.06   # 자리 위에 세워 든 모서리 높이, 기울이기 시작하는 높이 m
 
+HAND_HALF = 0.171    # 집게 폭의 절반 m
+
 
 class Lay:
     # ---- 맨바닥이나 먼저 놓은 판 위에 눕혀 놓기 (v5)
@@ -27,10 +29,10 @@ class Lay:
         """어깨 회전 축의 x, y"""
         return self.d.xanchor[self.m.joint(robots.R.joints[0]).id][:2]
 
-    def lay_yaw(self, x, y):
-        """가리킨 지점에서 판이 눕는 방향 (rad). 팔이 어깨 축에서 옆으로 어긋나 있어 지점마다 방향이 하나로 정해진다"""
+    def arm_yaw(self, x, y):
+        """팔이 이 지점으로 뻗는 방향 (rad). 팔이 어깨 축에서 옆으로 어긋나 있어 지점마다 하나로 정해진다"""
         if not hasattr(self, "arm_side"):
-            m, d, qadr, sid = self.m, self.d, self.ik[0], self.ik[4]
+            m, d, sid = self.m, self.d, self.ik[4]
             d.qpos[:] = 0
             mujoco.mj_kinematics(m, d)
             j1, j2 = m.joint(robots.R.joints[0]).id, m.joint(robots.R.joints[1]).id
@@ -39,16 +41,25 @@ class Lay:
         dx, dy = x - self.arm_base[0], y - self.arm_base[1]
         return float(np.arctan2(dy, dx) - np.arcsin(self.arm_side / np.hypot(dx, dy)))
 
-    def lay_pose(self, slot, th, deg, up):
-        """기울기 deg, 판 아래 모서리 높이 up 일 때 손끝 위치·자세. 판 앞면이 바깥, 뒷면이 바닥 쪽으로 눕는다"""
+    def lay_yaw(self, x, y):
+        """판이 눕는 방향 (rad). 줄이 나란하도록, 모든 판을 팔이 가리킨 곳으로 뻗는 방향에 맞춘다"""
+        return self.arm_yaw(*(self.spot(self.pointed) if self.pointed else (x, y)))
+
+    def lay_pose(self, slot, th, deg, up, yaw=None):
+        """기울기 deg, 판의 아래 모서리 높이 up 일 때 손끝 위치·자세. 판 앞면이 바깥, 뒷면이 바닥 쪽으로 눕는다.
+        5축이라 기울이는 방향은 팔이 뻗은 방향뿐이다. 줄 방향과 어긋나면 한쪽이 낮아지므로, 집게 끝이 바닥에 닿지 않게 그만큼 높인다"""
         x, y = self.spot(slot)
-        a, r = self.lay_yaw(x, y), np.radians(deg)
-        u = np.array([np.cos(a), np.sin(a), 0.0])
+        a, r = self.lay_yaw(x, y) if yaw is None else yaw, np.radians(deg)
+        u, side, z = np.array([np.cos(a), np.sin(a), 0.0]), np.array([np.sin(a), -np.cos(a), 0.0]), np.array([0, 0, 1.0])
         edge = np.array([x, y, up + self.base]) + u * self.spec["plate_h"] / 2
-        ax = -np.cos(r) * u - np.array([0, 0, np.sin(r)])        # 집게 x: 앞면 → 뒷면
-        az = np.sin(r) * u - np.array([0, 0, np.cos(r)])         # 집게 z: 손목 → 턱
-        R = np.stack([ax, np.cross(az, ax), az], axis=1)
-        return edge - ax * th - az * self.spec["plate_h"] / 2, quat_of(R)
+        b = a
+        for _ in range(4):                                       # 손끝 위치와 팔 방향이 서로 물려 있어 되풀이해 맞춘다
+            c, w = np.array([np.cos(b), np.sin(b), 0.0]), np.array([-np.sin(b), np.cos(b), 0.0])
+            T = np.outer(np.cos(r) * c + np.sin(r) * z, c) + np.outer(w, w) + np.outer(np.cos(r) * z - np.sin(r) * c, z)
+            ax, ay, az = T @ -u, T @ side, T @ -z            # 손끝 x: 앞면 → 뒷면, y: 판의 폭, z: 손목 → 턱
+            p = edge + z * abs(ay[2]) * HAND_HALF - ax * th - az * self.spec["plate_h"] / 2
+            b = self.arm_yaw(*p[:2]) if yaw is None else yaw
+        return p, quat_of(np.stack([ax, np.cross(az, ax), az], axis=1))
 
     def lay_move(self, name, slot, th, a, b, plate, touch=(), margin=MARGIN_FINE):
         """(기울기 °, 모서리 높이 m) a → b 를 가감속으로. 모서리의 x·y 는 고정하고 칸마다 이어 푼다"""

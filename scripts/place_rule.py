@@ -7,8 +7,9 @@ WALK = 1.29                                   # 놓는 곳의 |y| 상한 m. 이�
 THIN = 0.02                                   # 이보다 얇은 판은 집게 턱이 바닥에 먼저 닿아 빈 바닥에 못 놓음 m
 BESIDE = (0.01, 0.03, 0.05, 0.07, 0.09, 0.11, 0.13)  # 앞 판 끝에서 다음 판 모서리까지 m: 좁은 것부터, 처음으로 되는 것
 ON_TOP = (0.0, -0.01, -0.02, -0.03)         # 얇은 판: 앞 판 끝에 걸침 (안쪽이면 집게 턱이 앞 판에 닿음) m
-NEAR = 0.6                                    # 새 줄을 시작해 볼 가장 가까운 거리 (어깨 축에서) m
+START_STEP = 0.05                             # 새 줄의 첫 자리를 카트 쪽부터 바깥으로 살펴보는 간격 m
 LOW = 0.05                                    # 이보다 낮은 모서리를 줄의 끝으로 봄 m
+PUSHED = 3.0                                  # 겹쳐 놓을 때 먼저 놓은 판이 이보다 밀리면 그 자리는 쓰지 않음 cm
 
 
 class PlaceRule:
@@ -33,7 +34,7 @@ class PlaceRule:
 
     def in_zone(self, points, slot):
         """점들이 모두 지정한 구역 안인가"""
-        x, y = self.spot(self.pointed or (self.rows[0][0][1] if self.rows else slot))
+        x, y = self.spot(self.pointed or slot)
         side = self.zone_side(x, y)
         return side != 0 and all(self.zone_side(px, py) == side and np.hypot(px - x, py - y) <= self.spec["zone_r"]
                                  for px, py in points)
@@ -56,66 +57,84 @@ class PlaceRule:
         e = np.array([x, y]) + u * self.spec["plate_h"] / 2
         return self.pile.height([e - u * s + v * w for s in (0, 0.01, 0.02) for w in np.linspace(-0.15, 0.15, 13)])
 
-    def choose_place(self, plate, slot, first=False, held=False):
+    def choose_place(self, plate, slot, first=False):
         """이 판을 놓을 곳 "x/y" 와 놓을 면의 높이(self.base)를 정한다. 놓을 곳이 없으면 None.
-        1) 첫 판은 가리킨 곳  2) 다음 판은 앞 판 바로 바깥쪽 바닥에 모서리를 대고 앞 판에 기대게 (쓰러진 도미노 모양)
-        3) 팔의 한계(거리, 어깨·손목 힘)에 걸리면 옆에 새 줄. 지정한 구역을 벗어나지 않는다  4) 얇은 판은 바닥에 못 놓으므로 줄의 마지막 판 위에
-        held: 이미 잡고 무게를 잰 뒤에 다시 정할 때. 첫 판도 가리킨 곳이 안 되면 구역 안에서 팔 쪽으로 당겨 놓는다"""
-        if first or not self.rows:
-            tries = [] if dict(bs.PLATES)[plate] < THIN else [("첫 판", self.spot(slot))]
-            if held and tries:
-                p = np.array(self.spot(slot))
-                back = (self.arm_base - p) / np.hypot(*(self.arm_base - p))
-                tries += [("첫 판", p + back * k) for k in np.arange(0.05, self.spec["zone_r"], 0.05)]
-        elif dict(bs.PLATES)[plate] < THIN:
-            tries = [("판 위", c) for c in self.next_in_row(ON_TOP)]
+        1) 있는 줄의 바깥쪽 끝 바닥에 모서리를 대고 앞 판에 기대게  2) 안 되면 나란한 새 줄을 카트에 가까운 쪽부터
+        3) 바닥에 자리가 없을 때만 눕혀 둔 판 위에 겹쳐서 (2층까지)  얇은 판은 바닥에 못 놓으므로 줄의 끝 판 위부터.
+        판의 수나 줄의 수는 정해 두지 않는다. 판의 크기·무게, 팔이 닿는 거리, 구역, 놓인 판을 잰 값으로만 정한다"""
+        rows = range(0 if first else len(self.rows))
+        if dict(bs.PLATES)[plate] < THIN:
+            tries = [("판 위", k, c) for k in rows for c in self.next_in_row(k, ON_TOP)]
         else:
-            tries = [("줄 잇기", c) for c in self.next_in_row(BESIDE)] + [("새 줄", c) for c in self.new_row()]
+            tries = [("줄 잇기", k, c) for k in rows for c in self.next_in_row(k, BESIDE)] + [("새 줄", None, c) for c in self.new_row()]
+        tries += [("겹치기", k, c) for k in rows for c in self.over_row(k)]
         far = self.reach_limit(plate)                        # 이 무게로 팔을 뻗어도 되는 거리
-        for how, (x, y) in tries:
-            if np.hypot(*(np.array([x, y]) - self.arm_base)) > far:
+        for how, k, (x, y) in tries:
+            if np.hypot(*(np.array([x, y]) - self.arm_base)) > far or abs(y) > WALK:
                 continue
             if not self.in_zone([(x, y)], slot):               # 지정한 구역 밖은 보지 않는다
                 continue
             s = f"{x:.3f}/{y:.3f}"
             self.base = 0.0
             self.base = self.surface(s)
-            if (how == "판 위") != (self.base > 0) or abs(y) > WALK:
+            if (how in ("판 위", "겹치기")) != (self.base > 0) or how == "겹치기" and self.on_second(s):
                 continue
-            if self.can_place(plate, s) and self.stays(plate, s, slot, lean=how == "줄 잇기"):
+            if self.can_place(plate, s) and self.stays(plate, s, slot, how):
                 if not first:
-                    if how in ("첫 판", "새 줄"):
+                    if k is None:
                         self.rows.append([])
-                    self.rows[-1].append((plate, s))
+                    self.rows[-1 if k is None else k].append((plate, s))
                     self.how = how
                 return s
         self.base = 0.0
         return None
 
-    def next_in_row(self, offsets):
-        """지금 줄의 바깥쪽 끝(실제로 쓰러진 자세에서 잰 값)에서 offsets 만큼 떨어진 곳에 모서리를 대는 자리들"""
-        x, y = self.spot(self.rows[-1][0][1])
+    def row_axis(self, k):
+        """k번째 줄의 첫 자리, 줄이 뻗는 방향, 줄의 옆 방향"""
+        x, y = self.spot(self.rows[k][0][1])
         a = self.lay_yaw(x, y)
-        u = np.array([np.cos(a), np.sin(a)])
-        ends = np.vstack([self.pile.corners(n) for n, _ in self.rows[-1]])
+        return np.array([x, y]), np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
+
+    def next_in_row(self, k, offsets):
+        """k번째 줄의 바깥쪽 끝(실제로 쓰러진 자세에서 잰 값)에서 offsets 만큼 떨어진 곳에 모서리를 대는 자리들"""
+        p, u, _ = self.row_axis(k)
+        ends = np.vstack([self.pile.corners(n) for n, _ in self.rows[k]])
         ends = ends[ends[:, 2] < LOW]                        # 바닥 가까이 있는 모서리만
-        end = ((ends[:, :2] - [x, y]) @ u).max()
-        return [np.array([x, y]) + u * (end + off - self.spec["plate_h"] / 2) for off in offsets]
+        end = ((ends[:, :2] - p) @ u).max()
+        return [p + u * (end + off - self.spec["plate_h"] / 2) for off in offsets]
 
     def new_row(self):
-        """첫 줄 옆으로 줄 폭만큼 돌아간 빈 자리들. 옆 줄부터(양쪽 다), 팔에서 가까운 곳부터 → 바깥으로 길게 이어지고 어깨 힘도 덜 든다"""
-        x, y = self.spot(self.rows[0][0][1])
-        d = np.array([x, y]) - self.arm_base
-        r0, a0 = np.hypot(*d), np.arctan2(d[1], d[0])
+        """나란한 줄의 첫 자리들. 가리킨 곳을 지나는 선의 양옆 줄부터, 줄마다 카트에 가까운 쪽부터 바깥으로"""
+        p, zone = np.array(self.spot(self.pointed)), self.spec["zone_r"]
+        a = self.lay_yaw(*p)
+        u, v, wide = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)]), bs.PLATE_W + self.spec["row_gap"]
         out = []
-        for k in range(1, 5):
-            for r in np.arange(NEAR, r0 + 0.2, 0.1):
-                turn = k * (bs.PLATE_W + self.spec["row_gap"]) / max(r - self.spec["plate_h"] / 2, 0.3)
-                for s in (1, -1):
-                    c = self.arm_base + r * np.array([np.cos(a0 + s * turn), np.sin(a0 + s * turn)])
-                    if self.clear_floor(*c):
-                        out.append(c)
+        for side in np.arange(wide / 2, zone, wide):
+            for s in (1, -1):
+                out += [c for t in np.arange(-zone, zone, START_STEP) if self.clear_floor(*(c := p + u * t + v * s * side))]
         return out
+
+    def over_row(self, k):
+        """k번째 줄에 눕혀 둔 판 위의 자리들. 카트에 가까운 쪽부터 바깥으로"""
+        p, u, _ = self.row_axis(k)
+        t = np.vstack([self.pile.corners(n) for n, _ in self.rows[k]])[:, :2] @ u - p @ u
+        return [p + u * x for x in np.arange(t.min(), t.max() - self.spec["plate_h"] / 2, START_STEP)]
+
+    def on_second(self, slot):
+        """모서리가 닿을 곳이 이미 겹쳐 놓은 판 위인가 (3층이 되는가)"""
+        x, y = self.spot(slot)
+        a = self.lay_yaw(x, y)
+        e = np.array([x, y]) + np.array([np.cos(a), np.sin(a)]) * self.spec["plate_h"] / 2
+        v = np.array([-np.sin(a), np.cos(a)])
+        for n in [d["plate"] for d in self.drops if d["how"] in ("판 위", "겹치기")]:
+            b = self.pile.m.body(n).id
+            R, c = self.pile.d.xmat[b].reshape(3, 3), self.pile.d.xpos[b]
+            for w in np.linspace(-0.15, 0.15, 7):
+                q = np.append(e + v * w - c[:2], 0.0)
+                q[2] = -(q @ R[:, 0]) / R[2, 0] if abs(R[2, 0]) > 0.1 else 9.0      # 판의 넓은 면 위의 같은 x·y 점
+                if abs(q @ R[:, 1]) < bs.PLATE_W / 2 and abs(q @ R[:, 2]) < self.spec["plate_h"] / 2:
+                    return True
+        return False
 
     def clear_floor(self, x, y):
         """판이 누울 자리에 먼저 놓은 판이 없나"""
@@ -124,13 +143,17 @@ class PlaceRule:
         return self.pile.height([np.array([x, y]) + i * u + j * v for i in np.linspace(-0.12, 0.14, 6)
                                  for j in np.linspace(-0.17, 0.17, 7)]) == 0
 
-    def stays(self, plate, slot, pointed, lean=False):
+    def stays(self, plate, slot, pointed, how):
         """미리 놓아 보고, 판이 미끄러져 떨어지거나 먼저 놓은 판을 떨어뜨리지 않는지, 모든 판이 구역 안에 남는지 본다"""
         th, keep = dict(bs.PLATES)[plate], self.pile.save()
         low = {n: self.pile.lowest(n) for n in self.pile.down}
-        self.pile.release(plate, self.lift_path(slot, th))
+        _, hit = self.pile.release(plate, self.lift_path(slot, th))
         ok = self.pile.lowest(plate) > self.base - 0.06 and all(self.pile.lowest(n) > z - 0.02 for n, z in low.items())
-        if lean:                                             # 앞 판 위로 다 넘어가지 않고, 아래 모서리가 바닥에 남아 기대야 한다
+        if how == "겹치기":
+            # 먼저 놓은 판이 밀리거나 시소처럼 들리지 않고, 아래 모서리가 아래층에 남아 있어야 한다 (올라타면 3층이 된다)
+            ok = ok and hit["moved_cm"] < PUSHED and self.pile.lowest(plate) < self.base + 0.01 \
+                and all(self.pile.lowest(n) < z + 0.01 for n, z in low.items())
+        if how == "줄 잇기":                                          # 앞 판 위로 다 넘어가지 않고, 아래 모서리가 바닥에 남아 기대야 한다
             ok = ok and self.pile.lowest(plate) < 0.01
         ok = ok and all(self.in_zone(self.pile.corners(n)[:, :2], pointed) for n in self.pile.down)
         self.pile.load(keep)

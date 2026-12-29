@@ -50,11 +50,11 @@ class Weigh:
                      note=f"집게까지 {total:.1f}kg 으로 허용 {self.spec['load_max']:.0f}kg 을 넘음 → 붙잡은 채 멈추고 알림")
             return False
         there = np.hypot(*(np.array(self.spot(self.slot)) - self.arm_base))
-        if there > far or not self.can_place(plate, self.slot) or not self.stays(plate, self.slot, pointed):
+        if there > far or not self.can_place(plate, self.slot) or not self.stays(plate, self.slot, pointed, self.how):
             for row in self.rows:                            # 정해 둔 자리를 취소하고, 잰 무게로 다시 찾는다
                 row[:] = [x for x in row if x[0] != plate]
             self.rows = [row for row in self.rows if row]
-            old, got = self.slot, self.choose_place(plate, pointed, held=True)
+            old, got = self.slot, self.choose_place(plate, pointed)
             if got is None:
                 self.add(f"{tag} 옮길 수 있나", "거절", [], None, miss=1,
                          note=f"잰 무게로는 지정한 구역에 놓을 수 있는 자리가 없음 (뻗어도 되는 거리 {far:.2f}m) → 붙잡은 채 멈추고 알림")

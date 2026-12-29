@@ -106,7 +106,7 @@ class Steps(StepCache, PlaceRule, Reach, See, Pick, Weigh, Lay, Rack):
         if part == "spot":
             return self.step(part, plate, lambda: self.spot_step(plate, slot), (slot, self.pile.save(), self.rows, self.mass))
         if part == "look":
-            return self.step(part, plate, lambda: self.look(plate), (self.slot,))
+            return self.step(part, plate, lambda: self.look(plate), (self.slot, self.pointed))
         if part == "go":
             return self.step(part, plate, lambda: self.go(plate), self.go_target(plate))
         if part == "pick":
@@ -119,7 +119,7 @@ class Steps(StepCache, PlaceRule, Reach, See, Pick, Weigh, Lay, Rack):
             name = f"{plate}→{self.slot} {'자리' if self.lay else '칸'} 위로"
             return self.step(part, plate, lambda: self.travel(name, p, o, plate, tail=tail), (target, self.mass.get(plate)))
         if self.lay:
-            return self.step(part, plate, lambda: self.lay_down(plate), (self.slot, self.base, self.how, self.pile.save(), self.mass.get(plate), self.real_kg(plate)))
+            return self.step(part, plate, lambda: self.lay_down(plate), (self.pointed, self.slot, self.base, self.how, self.pile.save(), self.mass.get(plate), self.real_kg(plate)))
         return self.step(part, plate, lambda: self.rack_down(plate), (self.slot, self.rack_xy()))
 
     def run(self, plan):
@@ -129,6 +129,8 @@ class Steps(StepCache, PlaceRule, Reach, See, Pick, Weigh, Lay, Rack):
             self.step("point", None, lambda: self.pick_point(plan[0][0]))
             print(f"가리킨 곳 {self.pointed}: 받음")
             plan = [(p, self.pointed if s == "?" else s) for p, s in plan]
+        elif self.lay:
+            self.pointed = plan[0][1]
         for plate, slot in plan:
             self.slot = slot
             if self.jump:

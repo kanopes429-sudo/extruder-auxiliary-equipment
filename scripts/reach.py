@@ -45,7 +45,7 @@ class Reach:
             slot = f"{self.arm_base[0] + r}/{self.arm_base[1]}"
             ok = True
             for k, (deg, up) in enumerate(((0, 0.35), (sp["lay_deg"], 0.0005))):
-                p, o = self.lay_pose(slot, th, deg, up)
+                p, o = self.lay_pose(slot, th, deg, up, yaw=self.arm_yaw(*self.spot(slot)))
                 best = None
                 for q0 in [qs[k]] if k in qs else [self.q] + list(self.seeds):
                     q, pe, re_ = solve_ik(m, d, qadr, dadr, lo, hi, sid, p, o, q0)
