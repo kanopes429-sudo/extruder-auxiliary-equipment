@@ -70,8 +70,10 @@ VERSIONS["v4"] = dict(VERSIONS["v3"], wrist_cam=(-0.05, 0.09, 0.035, 20),   # �
 #   놓을 곳은 작업자가 가리킨 지점 하나(x, y)로 받는다. 판 방향과 놓는 각도는 plan_path.py 가 그때 정한다
 #   spots = 6장을 이어서 놓아 볼 때 쓰는 시험용 지점 (x, y m). 다른 지점은 --plan P1:1.21/-0.83 처럼 준다
 VERSIONS["v5"] = dict(VERSIONS["v4"], place="lay", mode2=None,
-                      lay_deg=85, thin_deg=80,       # 가장 많이 눕히는 각도 °: 보통 / 1cm 판
-                      lay_load=0.8,                  # 손목 꺾기 힘이 한계의 이 비율에 닿으면 거기서 멈추고 놓음 (임의로 정한 값)
+                      lay_deg=25,                    # 놓는 각도 °: 집게 턱이 바닥에 안 닿고 판이 스스로 넘어갈 만큼만 (12-28)
+                      row_gap=0.05,                  # 줄과 줄 사이 틈 m
+                      wrist_max=55.0, lay_load=0.8,  # 손목 꺾기 한계 N·m (설명서의 J5 허용 모멘트), 넘으면 안 되는 비율 (임의로 정한 값)
+                      lift_max=800.0, lift_load=0.7, # 어깨 들기 한계 N·m (설명서의 J2 최대 허용 토크), 그중 쓸 비율 (예전 7일차 기준)
                       spots=dict(right=((1.91, -0.79), (1.87, -1.24), (1.59, -1.13), (1.60, -0.64), (1.30, -1.03), (1.30, -0.64)),
                                  left=((1.85, 1.20), (1.91, 0.76), (1.61, 0.81), (1.58, 1.18), (1.28, 1.15), (1.21, 0.70))))
 
@@ -218,12 +220,13 @@ def path_spec(p, s):
     plan = ("P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6" if p["gripper"] == "L"
             else "P1:D4,P2:D3,P3:D2,P4:D8,P5:D7,P6:D6")
     if p["place"] == "lay":
-        plan = "P1:D1,P2:D2,P3:D3,P4:D4,P5:D5,P6:D6"
+        plan = ",".join(f"P{k}:?" for k in range(1, 7))   # ?: 무작위로 한 곳을 가리키고, 그 뒤로는 기억한 곳에
     return dict(pre=pre, post=post, up_z=0.90 if p["place"] == "floor" else 0.60, plan=plan,
                 place=p["place"], stand_h=p.get("stand_h", 0.0), rack_h=p.get("rack_h", 0.0), plate_h=PLATE_H,
                 die_R=hand_R(p, s, "die"), place_R=hand_R(p, s, "place"), bolts=p["bolts"],
                 **(dict(spots={nm: [x, y] for nm, x, y in lay_spots(p, s)}, lay_deg=p["lay_deg"],
-                        thin_deg=p["thin_deg"], lay_load=p["lay_load"]) if p["place"] == "lay" else {}))
+                        row_gap=p["row_gap"], wrist_nm=p["wrist_max"] * p["lay_load"],
+                        lift_nm=p["lift_max"] * p["lift_load"]) if p["place"] == "lay" else {}))
 
 
 def lay_spots(p, s):

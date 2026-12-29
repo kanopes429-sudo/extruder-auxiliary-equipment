@@ -1,6 +1,6 @@
 # 개발 환경 명세 — 현장 중량물 운반 보조
 
-> 환경 · 개발 환경 명세 · 작성 강민구 · 검토 — · 상태 초안 · v1.1
+> 환경 · 개발 환경 명세 · 작성 강민구 · 검토 — · 상태 초안 · v1.2
 
 모든 설계와 개발은 이 환경을 기준으로 한다. 에이전트에게 일을 맡길 때도 이 표를 함께 준다.
 
@@ -32,9 +32,21 @@
 | 모드 1 장면 만들기 | `uv run python scripts/build_scene.py --version v5` | `scenes/scene_v5_*.xml` 2개가 만들어짐 |
 | 모드 2 장면 만들기 | `uv run python scripts/build_scene.py --version v4` | `scenes/scene_v4_*.xml` 4개가 만들어짐 |
 | 장면 확인 | `uv run python scripts/check_scene.py` | 두 줄 모두 `카메라 1대  라이다 2대  정상` |
-| 모드 1 경로 (판 6장) | `uv run python scripts/plan_path.py --version v5 --side right --view` | 몇 분 뒤 뷰어가 열림. 표에 `실패`가 없음. 결과는 `logs/path_v5_right.csv` |
-| 가리킨 곳에 1장만 | `uv run python scripts/plan_path.py --version v5 --side right --plan P1:1.21/-0.83 --view` | 표에 `59.0° 에서 놓음`. 놓을 수 없는 좌표면 `거절`이 나오고 잡지 않음 |
+| 모드 1 경로 (판 6장, 무작위로 가리킨 한 곳) | `uv run python scripts/plan_path.py --version v5 --side right --view` | 처음에는 몇 분, 바뀐 것이 없으면 몇 초 뒤 뷰어가 열림. 표에 `실패`가 없음. 결과는 `logs/path_v5_right.csv` |
+| 놓기만 6장 | `uv run python scripts/plan_path.py --version v5 --side right --only place` | 표에 `실패`가 없음. 그림은 `logs/place_right.png` |
+| 한 판의 한 부분만 | `uv run python scripts/plan_path.py --version v5 --side right --only carry --plate P4` | 끝난 상태가 지난번과 같은지 알려 줌. 전체를 한 번 돌린 뒤에 쓴다 |
+| 가리킨 곳에 1장만 | `uv run python scripts/plan_path.py --version v5 --side right --plan P1:1.21/-0.83 --view` | 표에 `25.0° 에서 놓음`. 놓을 수 없는 좌표면 `거절`이 나오고 잡지 않음 |
 | 판정 테스트 | `uv run pytest` | `14 passed` |
+
+경로 계산은 판마다 다섯 부분으로 나뉜다. 코드를 고친 뒤 전체 명령을 다시 돌리면, 고친 부분과 그 영향을 받는 뒷부분만 계산한다. 저장된 결과(`logs/cache/`)는 지워도 되고, `--fresh`를 붙이면 쓰지 않는다.
+
+| 부분 (`--only`) | 하는 일 | 고칠 파일 |
+|---|---|---|
+| `spot` | 놓을 곳 정하기 | `place_rule.py` |
+| `go` | 판 앞으로 가기 | `motion.py` |
+| `pick` | 잡기, 볼트 대기, 빼내기 | `pick.py` |
+| `carry` | 놓을 자리 위로 옮기기 | `motion.py` |
+| `place` | 내려놓고 물러나기 | `lay.py`, `drop_sim.py` |
 
 센서와 기구를 확인하는 예전 명령은 [이전 명세](../old_docs/day07/env_day07.md)에 있다. 장면 v3 기준이다.
 
@@ -48,4 +60,5 @@
 |---|---|---|---|---|
 | v0.1 \~ v0.4 | 2026-11-30 \~ 12-16 | c75c727 \~ 2895ec0 | 과정 공통 환경, UR20과 P3020 모델, 실행 명령 | [5일차](../old_docs/day05/env_day05.md), [v0.4](../old_docs/day07/env_day07.md) |
 | v1.0 | 2026-12-28 | fd798b3 | 과정 공통 표와 다른 점을 적고, 명령을 장면 v4 기준으로 줄임 | 새 컨셉과 장면 v4 |
-| v1.1 | 2026-12-28 | 다음 버전에 기록 | 모드 1 명령을 장면 v5로 바꾸고, 가리킨 곳에 1장만 놓는 명령을 더함 | 장면 구성표 v1.1 |
+| v1.1 | 2026-12-28 | f8bf50b | 모드 1 명령을 장면 v5로 바꾸고, 가리킨 곳에 1장만 놓는 명령을 더함 | 장면 구성표 v1.1 |
+| v1.2 | 2026-12-29 | 다음 버전에 기록 | 경로 계산을 부분별로 돌리는 명령과 부분마다 고칠 파일을 더함 | 7일차 코드 분할. 고친 부분만 다시 계산하기 위해 |

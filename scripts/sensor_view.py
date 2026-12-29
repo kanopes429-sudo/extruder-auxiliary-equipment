@@ -46,7 +46,8 @@ STOP_M, SLOW_M = 0.5, 1.0          # R-04, R-05
 MIN_HITS = 3                       # 광선이 이만큼 닿으면 감지 (sensor_check.py 와 같음)
 BEAM_RGBA = ([0.91, 0.30, 0.24, 0.30], [0.18, 0.53, 0.76, 0.30], [0.56, 0.27, 0.68, 0.30], [0.06, 0.61, 0.54, 0.30])
 HIT_RGBA = [1.0, 0.85, 0.0, 1.0]
-CODE = ("plan_path.py", "check_reach.py", "collision.py", "optimizer.py", "planner.py", "robots.py")   # 바뀌면 경로를 다시 계산
+CODE = ("plan_path.py", "steps.py", "common.py", "motion.py", "motion_old.py", "pick.py", "rack.py", "check_reach.py", "collision.py",
+        "optimizer.py", "planner.py", "robots.py")   # 바뀌면 경로를 다시 계산
 
 
 def stops(s):

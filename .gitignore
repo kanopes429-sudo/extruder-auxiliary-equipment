@@ -7,6 +7,7 @@ __pycache__/
 # 실행 결과 중 큰 파일
 logs/*.mp4
 logs/*.gif
+logs/cache/
 
 # OS
 .DS_Store
