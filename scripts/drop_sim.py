@@ -2,11 +2,13 @@
 
 경로 계산(plan_path.py, 장면 v5)이 판 1장을 놓을 때마다 부른다.
   height(점들)    가리킨 곳에서 판의 아래 모서리가 닿을 높이 m. 실제 로봇이 카메라·라이다로 잴 값을 대신한다
-  release(...)   집게를 풀고 위로 뺀 뒤, 모든 판이 멈춘 자세와 충격(가장 빠르게 부딪힌 속도)을 돌려준다
+  release(...)   집게를 풀고 위로 뺀 뒤, 모든 판이 멈춘 자세와 충격(같은 속도가 되는 낙하 높이 cm)을 돌려준다
 가정: 마찰 계수 판-패드·판-판 0.3, 판-바닥 0.5. 판은 단단한 상자.
 """
 import mujoco
 import numpy as np
+
+from kinematics import ray
 
 G = 9.81
 MU, MU_FLOOR = 0.3, 0.5
@@ -83,13 +85,9 @@ class Pile:
 
     def height(self, pts):
         """점(x, y)들 가운데 가장 높은 윗면 높이 m (바닥이면 0)"""
-        top, gid = 0.0, np.zeros(1, np.int32)
+        top = 0.0
         for x, y in pts:
-            ray = (self.m, self.d, np.array([x, y, 2.0]), np.array([0, 0, -1.0]), None, 1, -1, gid)
-            try:
-                t = mujoco.mj_ray(*ray)
-            except TypeError:                                # 버전에 따라 인자가 하나 더 있음
-                t = mujoco.mj_ray(*ray, None)
+            t, _ = ray(self.m, self.d, np.array([x, y, 2.0]), np.array([0, 0, -1.0]))
             top = max(top, 2.0 - t if t >= 0 else 0.0)
         return top
 
@@ -110,9 +108,8 @@ class Pile:
         F = self.grip
         bid = m.body(plate).id
         corners = np.array([[a, b, c] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]) * m.geom(plate).size
-        before = {n: self.d.qpos[self._q(n)][:3].copy() for n in self.down if n != plate}
         d.time = 0.0                                         # 앞서 몇 번 돌렸는지에 결과가 달라지지 않게
-        log, hit, t0 = [], 0.0, d.time
+        hit, t0 = 0.0, d.time
         end = hold + open_s + lift_s
         vb = np.zeros(6)
         while d.time - t0 < end + 3.0:
@@ -130,11 +127,8 @@ class Pile:
                 mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_BODY, bid, vb, 0)
                 arm = corners @ d.xmat[bid].reshape(3, 3).T
                 hit = max(hit, float(-(vb[5] + np.cross(vb[:3], arm)[:, 2]).min()))
-            if int(t / 0.02) >= len(log):
-                log.append(self.poses())
             if t > end + 0.3 and np.abs(d.qvel[:]).max() < 0.02:
                 break
         out = self.poses()
-        moved = max([np.linalg.norm(out[n][0] - before[n]) for n in before] or [0.0])
         self._park()
-        return out, dict(speed=hit, drop_cm=hit ** 2 / (2 * G) * 100, moved_cm=moved * 100, log=log)
+        return out, hit ** 2 / (2 * G) * 100

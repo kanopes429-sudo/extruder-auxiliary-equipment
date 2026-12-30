@@ -4,9 +4,9 @@ import numpy as np
 
 import build_scene as bs
 import robots
-from check_reach import POS_OK_MM, ROT_OK_DEG, solve_ik, unwrap
 from collision import MARGIN_FINE, MARGIN_FREE
 from common import STEP, branch, ik_candidates, quat_of, snap
+from kinematics import POS_OK_MM, ROT_OK_DEG, pose, solve_ik, unwrap
 from reach import STILL
 
 LAY_HOLD = 75        # 집게를 천천히 푸는 시간 (칸 수, 1칸 0.02초 = 1.5초)
@@ -106,10 +106,7 @@ class Lay:
         """미리 풀어 본 동작에서 어깨 들기, 팔꿈치, 손목 꺾기 힘이 한계 안인가 (멈춰 있을 때의 힘)"""
         qadr, dadr = self.ik[0], self.ik[1]
         for q, _, _ in self.frames[::5]:
-            self.d.qpos[:] = 0
-            self.d.qpos[qadr] = q
-            self.d.qvel[:] = 0
-            mujoco.mj_forward(self.m, self.d)
+            pose(self.m, self.d, qadr, q)
             lift, elbow, wrist = np.abs(self.d.qfrc_bias[dadr[1:4]])
             if lift > STILL * self.spec["lift_nm"] or elbow > STILL * self.spec["elbow_nm"] or wrist > STILL * self.spec["wrist_nm"]:
                 return False
@@ -144,10 +141,10 @@ class Lay:
                 return False
         _, cl, bad = self.ck.check(self.q, plate, MARGIN_FINE, ("floor", *self.st["placed"]))
         # 집게를 풀면 물리로 쓰러뜨리고, 멈춘 자세를 그대로 쓴다. 다음 판은 그 위의 높이를 재서 놓는다
-        poses, hit = self.pile.release(plate, self.lift_path(slot, th))
-        self.drops.append(dict(how=self.how, plate=plate, slot=slot, base=self.base, deg=end, **hit))
+        poses, drop_cm = self.pile.release(plate, self.lift_path(slot, th))
+        self.drops.append(dict(how=self.how, plate=plate, slot=slot, base=self.base, deg=end, drop_cm=drop_cm))
         self.add(f"{tag} 천천히 풀기", "정지", [self.q] * LAY_HOLD, plate, bad=bad, clear=cl,
-                 note=f"{self.how} · 높이 {self.base * 100:.1f}cm 위, {end:.1f}° 에서 놓음 · 충격 {hit['drop_cm']:.0f}cm 낙하와 같음")
+                 note=f"{self.how} · 높이 {self.base * 100:.1f}cm 위, {end:.1f}° 에서 놓음 · 충격 {drop_cm:.0f}cm 낙하와 같음")
         self.st = dict(self.st, carry=None, laying=None, placed=poses)
         self.frames[-1] = (self.frames[-1][0], snap(self.st), self.frames[-1][2])
         self.W.apply(self.st)

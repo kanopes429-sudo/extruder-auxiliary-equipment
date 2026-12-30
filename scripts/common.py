@@ -10,11 +10,13 @@ import numpy as np
 
 import metrics
 import robots
-from check_reach import POS_OK_MM, ROT_OK_DEG, Plates, make_seeds, solve_ik, unwrap
 from collision import MARGIN_FINE, MARGIN_FREE, Checker
+from kinematics import POS_OK_MM, ROT_OK_DEG, make_seeds, pose, solve_ik, unwrap
+from plates import Plates
+from robots import branch
 
 STEP = 0.01          # 직선 구간 간격 m
-TILT_LIMIT_DEG = 2.0  # 판을 든 동안 기둥 기울기 기준 ° (R-09). 넘으면 그 구간은 실패
+TILT_LIMIT_DEG = 2.0  # 판을 든 동안 기둥 기울기 기준 ° (R-01). 넘으면 그 구간은 실패
 JITTER_AMP = 0.02    # 이보다 작은 폭으로 방향이 바뀌었다 돌아오면 '떨림' rad
 
 
@@ -41,23 +43,7 @@ def count_jitter(qs):
     """관절마다 방향이 바뀐 뒤 JITTER_AMP 보다 작게 움직이고 다시 바뀌는 횟수 (작은 왕복 = 떨림)"""
     if len(qs) < 4:
         return 0
-    dq = np.diff(np.asarray(qs), axis=0)
-    n = 0
-    for j in range(dq.shape[1]):
-        runs, cur, amp = [], 0, 0.0
-        for v in dq[:, j]:
-            sg = 0 if abs(v) < 1e-4 else (1 if v > 0 else -1)
-            if sg == 0:
-                continue
-            if sg == cur:
-                amp += abs(v)
-            else:
-                if cur != 0:
-                    runs.append(amp)
-                cur, amp = sg, abs(v)
-        runs.append(amp)
-        n += sum(1 for a in runs[1:-1] if a < JITTER_AMP)      # 양끝이 아닌 짧은 조각
-    return n
+    return sum(metrics.count_moves(dq, JITTER_AMP)[1] for dq in np.diff(np.asarray(qs), axis=0).T)
 
 
 class World:
@@ -105,25 +91,6 @@ class World:
         self.payload(st["carry"])
         pl.set_zones(st.get("zones"))
 
-    def place_pose(self, plate):
-        """들고 있는 판의 지금 자세 → 내려놓은 판 블록의 pos, quat (밑면을 아래 받침면에 앉힘)"""
-        h = self.pl.held
-        Rp = self.pl.held_to_plate(self.d.geom_xmat[h].reshape(3, 3))
-        pos = self.d.geom_xpos[h].copy()
-        half = np.abs(Rp) @ self.m.geom_size[self.pl.ids[plate]]
-        pos[2] = self.base_z + half[2]
-        return pos, quat_of(Rp)
-
-
-def branch(q):
-    """팔 모양: (팔꿈치 방향, 손목 방향). 로봇마다 쓰는 관절이 달라 robots.branch 에 둔다"""
-    return robots.branch(q)
-
-
-def branch_text(q):
-    b = branch(q)
-    return f"팔꿈치 {'+' if b[0] > 0 else '-'}, 손목 {'+' if b[1] > 0 else '-'}"
-
 
 def snap(st):
     return dict(removed=list(st["removed"]), carry=st["carry"], zones=st.get("zones"), laying=st.get("laying"),
@@ -147,16 +114,14 @@ def ik_candidates(m, d, ik, ck, p, o, q_ref, seeds, plate, margin):
 
 # ---------------------------------------------------------------- 공통 바탕
 class Base:
-    def __init__(self, m, d, tg, ik, mount, side, spec, seed):
-        self.m, self.d, self.tg, self.ik, self.seed = m, d, tg, ik, seed
+    def __init__(self, m, d, ik, mount, side, spec, seed):
+        self.m, self.d, self.ik, self.seed = m, d, ik, seed
         self.s = -1 if side == "right" else 1
         self.spec = spec
         self.ck = Checker(m, d, ik[0], mount)
         self.W = World(m, d)
         self.seeds = make_seeds(ik[2], ik[3], 30)
         self.die_q = quat_of(spec["die_R"])
-        self.floor_q = quat_of(spec["place_R"])
-        self.W.base_z = {"stand": spec.get("stand_h", 0.0), "rack": spec.get("rack_h", 0.0)}.get(spec["place"], 0.0)
         self.frames, self.segs = [], []
         self.st = dict(removed=[], carry=None, placed={})
 
@@ -167,7 +132,7 @@ class Base:
             self.frames.append((q.copy(), snap(self.st), si))
         bad = list(bad)
         tilt = self.carry_tilt(qs)
-        if tilt > TILT_LIMIT_DEG:                         # 판을 든 채 기울면 실패 (R-09: 2°)
+        if tilt > TILT_LIMIT_DEG:                         # 판을 든 채 기울면 실패 (R-01: 2°)
             bad.append((f"기울기 {tilt:.1f}°", 0.0))
             note = (note + " · " if note else "") + f"판을 든 채 기둥이 {tilt:.1f}° 기울어짐 (기준 {TILT_LIMIT_DEG:g}°)"
         deep = max((-dm for _, dm in bad), default=0.0)
@@ -176,15 +141,13 @@ class Base:
                               tilt=tilt))
 
     def carry_tilt(self, qs):
-        """판을 들고 있으면, 프레임 중 기둥이 수직에서 가장 많이 기운 각도(°). 안 들고 있거나 손 방향이 바뀌는 버전(v1)은 0"""
-        zd, zp = np.array(self.spec["die_R"])[:, 2], np.array(self.spec["place_R"])[:, 2]
-        if self.st["carry"] is None or self.st.get("laying") or not np.allclose(zd, zp) or len(qs) == 0:
+        """판을 들고 있으면, 프레임 중 기둥이 수직에서 가장 많이 기운 각도(°). 안 들고 있거나 눕히는 중이면 0"""
+        zd = np.array(self.spec["die_R"])[:, 2]
+        if self.st["carry"] is None or self.st.get("laying") or len(qs) == 0:
             return 0.0
         d, sid, worst = self.d, self.ik[4], 0.0
         for q in qs:
-            d.qpos[:] = 0
-            d.qpos[self.ik[0]] = q
-            mujoco.mj_kinematics(self.m, d)
+            pose(self.m, d, self.ik[0], q, full=False)
             z = d.site_xmat[sid].reshape(3, 3)[:, 2]
             worst = max(worst, float(np.degrees(np.arccos(np.clip(z @ zd, -1, 1)))))
         return worst
@@ -196,18 +159,16 @@ class Base:
             safe, _ = ik_candidates(self.m, self.d, self.ik, self.ck, np.array(p), self.die_q, robots.R.home.copy(),
                                     self.seeds, None, MARGIN_FREE)
             if safe:
-                # 팔 모양: HOME 과 같은 모양(팔꿈치·손목 방향)을 먼저 고른다 → 이후 구간은 이 모양을 이어 간다
+                # 팔 모양: HOME 과 같은 모양(팔꿈치 방향)을 먼저 고른다 → 이후 구간은 이 모양을 이어 간다
                 home = robots.R.home
                 safe.sort(key=lambda q: (branch(q) != branch(home), np.abs(q - home).max()))
                 self.ready_p = np.array(p)
-                print(f"대기 자세: 손끝 {p} (겹침 없음, 3cm 여유, 팔 모양 {branch_text(safe[0])})")
+                print(f"대기 자세: 손끝 {p} (겹침 없음, 3cm 여유)")
                 return safe[0]
         raise SystemExit("대기 자세 후보가 모두 안전하지 않습니다. common.py 의 대기 자세 후보를 바꿔야 합니다.")
 
     def bolt_hold(self, tag, plate, q):
         """잡은 채 작업자가 볼트를 푸는 동안: 볼트 공간·작업자 영역을 켜고 지금 자세를 검사 (1초 동안 멈춰 보임)"""
-        if not self.spec.get("bolts"):
-            return
         self.st = dict(self.st, zones=plate)
         self.W.apply(self.st)
         ok, cl, bad = self.ck.check(q, plate, MARGIN_FINE)
@@ -219,9 +180,7 @@ class Base:
     def sync_pose(self):
         """지금 관절값의 손끝 위치·자세"""
         d = self.d
-        d.qpos[:] = 0
-        d.qpos[self.ik[0]] = self.q
-        mujoco.mj_kinematics(self.m, d)
+        pose(self.m, d, self.ik[0], self.q, full=False)
         sid = self.ik[4]
         self.p = d.site_xpos[sid].copy()
         self.o = quat_of(d.site_xmat[sid].reshape(3, 3))

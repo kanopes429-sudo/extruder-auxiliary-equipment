@@ -1,16 +1,15 @@
 """놓을 자리가 비었는지 보기: 라이다 2대와 손목 카메라를 함께 쓴다.
 
   라이다   늘 켜져 있다. 자리의 바닥 가운데 보이는 곳을 센다
-  카메라   판을 잡기 전에, 팔이 자리를 내려다보는 자세로 가서 본다 (판을 들면 앞이 가려 볼 수 없다)
+  카메라   판을 잡기 전에, 팔이 자리를 내려다보는 자세로 가서 본다 (판을 든 뒤에는 자리가 화면 밖이다)
 둘 중 하나라도 본 바닥은 확인된 것으로 친다. 다 합쳐 ENOUGH 보다 적게 보이면 그 자리에는 놓지 않는다.
 시뮬레이션은 바닥이 가려지지 않고 화면 안에 들어오는지만 본다. 영상에서 물건을 알아보는 처리는 하지 않는다.
 """
-import mujoco
 import numpy as np
 
-from check_reach import POS_OK_MM, ROT_OK_DEG, solve_ik
 from collision import MARGIN_FINE
 from common import branch
+from kinematics import POS_OK_MM, ROT_OK_DEG, pose, ray, solve_ik
 
 LIDAR_VIEW = (-52, 7)             # 라이다 위아래 시야각 ° (가정. 둘 중 불리한 값)
 CAMERA_WIDE = 87                  # 카메라 가로 화각 ° (예전 후보 D455 의 값). 세로는 장면의 fovy
@@ -52,21 +51,14 @@ class See:
         """눈에서 점까지 막는 것이 없나. 먼저 놓은 판에 기댈 자리는 그 판이 보이면 본 것으로 친다"""
         v = p - eye
         dist = np.linalg.norm(v)
-        gid = np.zeros(1, np.int32)
-        args = (self.m, self.d, eye, v / dist, None, 1, -1, gid)
-        try:
-            t = mujoco.mj_ray(*args)
-        except TypeError:                                    # 버전에 따라 인자가 하나 더 있음
-            t = mujoco.mj_ray(*args, None)
+        t, hit = ray(self.m, self.d, eye, v / dist)
         if t < 0 or t > dist - 0.01:
             return True
-        return self.m.geom(gid[0]).name in self.st["placed"]
+        return self.m.geom(hit).name in self.st["placed"]
 
     def place_arm(self, q):
         self.W.apply(self.st)
-        self.d.qpos[:] = 0
-        self.d.qpos[self.ik[0]] = q
-        mujoco.mj_forward(self.m, self.d)
+        pose(self.m, self.d, self.ik[0], q)
         self.m.geom_rgba[self.m.geom("worker").id, 3] = 0
 
     def lidar_sees(self, pts):

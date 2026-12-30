@@ -89,7 +89,7 @@ SCHUNK EGU 70-M은 한쪽 975N으로 힘은 충분하지만 4.5kg이라 뺐다 [
 
 ## 참고
 
-[3], [8] \~ [12]는 2026-12-29에 찾은 자료이고, 나머지는 2026-12-16에 확인한 것을 [예전 목록](../old_docs/day07/bom_day07.md)에서 옮겼다.
+[3], [8] \~ [12]는 2026-12-29에 찾은 자료이고, 나머지는 2026-12-16에 확인한 것을 [예전 목록](../../old/old_docs/day07/bom_day07.md)에서 옮겼다.
 
 1. Doosan P3020: https://manual.doosanrobotics.com/en/user-manual/3.5.0/4-p-series/robot-specifications
 2. RealSense D455: https://intelrealsense.com/depth-camera-d455/
@@ -108,5 +108,5 @@ SCHUNK EGU 70-M은 한쪽 975N으로 힘은 충분하지만 4.5kg이라 뺐다 [
 
 | 버전 | 날짜 | 커밋 | 바뀐 내용 | 이유 |
 |---|---|---|---|---|
-| v0.1 | 2026-12-16 | 2895ec0 | 거치대와 스캐너 4대를 쓰던 부품 목록 | [v0.1](../old_docs/day07/bom_day07.md) |
+| v0.1 | 2026-12-16 | 2895ec0 | 거치대와 스캐너 4대를 쓰던 부품 목록 | [v0.1](../../old/old_docs/day07/bom_day07.md) |
 | v1.0 | 2026-12-29 | 다음 버전에 기록 | 맨바닥에 놓는 방식과 손목 카메라, 라이다 2대에 맞춰 다시 작성. 집게 구동부와 라이다 후보를 찾음 | 7일차 |

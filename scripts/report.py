@@ -1,22 +1,42 @@
-"""결과 보여 주기: 구간 판정, 뷰어 재생."""
+"""결과 보여 주기: 구간 판정, 뷰어 재생, 그림."""
 import time
 
 import mujoco
 import mujoco.viewer
 import numpy as np
 
-from check_reach import EN, draw_hits, hit_text
+from plates import EN, hit_text
 
 
 def verdict(sg):
-    if sg["kind"] == "계획 실패" or sg["miss"] or sg["bad"]:
+    if sg["miss"] or sg["bad"]:
         return "실패"
     if sg["jitter"] or sg["steps"] == 0:
         return "주의"
     return "OK"
 
 
-def play(m, d, qadr, mount, job, side, speed):
+def pick_font():
+    """설치된 한글 글꼴 중 처음 것 (없는 글꼴을 찾다 경고가 나지 않게)"""
+    from matplotlib import font_manager
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    return next((n for n in ("Malgun Gothic", "NanumGothic", "Noto Sans CJK KR") if n in have), "DejaVu Sans")
+
+
+def draw_hits(v, m, d, ck, plate):
+    """부딪힌 곳에 빨간 공을 그린다. 여유 거리 안에 들어왔을 뿐 닿지 않은 것은 그리지 않는다"""
+    mujoco.mj_forward(m, d)
+    ck.classify(plate, margin=0.0005)
+    with v.lock():
+        scn = v.user_scn
+        scn.ngeom = 0
+        for p in ck.where[: scn.maxgeom]:
+            mujoco.mjv_initGeom(scn.geoms[scn.ngeom], mujoco.mjtGeom.mjGEOM_SPHERE, np.array([0.025, 0, 0]), p, np.eye(3).flatten(),
+                                np.array([1, 0, 0, 0.9], dtype=np.float32))
+            scn.ngeom += 1
+
+
+def play(m, d, qadr, job, side, speed):
     s = -1 if side == "right" else 1
     for n, a in (("neighbor_A", 0.12), ("neighbor_B", 0.12), ("downstream", 0.35), ("worker", 0.3)):
         m.geom_rgba[m.geom(n).id, 3] = a
@@ -46,8 +66,7 @@ def play(m, d, qadr, mount, job, side, speed):
                     vd = verdict(sg)
                     extra = f" · 부딪힘 {hit_text(sg['bad'])}" if sg["bad"] else ""
                     print(f"  [{si + 1:>2}/{len(segs)}] {vd:<3} {sg['name']:<24}{sg['note']}{extra}")
-                    kind_en = {"계획": "planned (random)", "규칙": "rule-based", "최적화": "optimized", "직선": "straight", "계획 실패": "PLAN FAILED",
-                               "정지": "holding (bolts)"}.get(sg["kind"], "")
+                    kind_en = {"최적화": "optimized", "직선": "straight", "정지": "holding (bolts)"}.get(sg["kind"], "")
                     try:
                         v.set_texts((None, mujoco.mjtGridPos.mjGRID_TOPLEFT, f"{si + 1}/{len(segs)}",
                                      ("HIT " + hit_text(sg["bad"], EN)) if sg["bad"] else kind_en))
@@ -57,16 +76,13 @@ def play(m, d, qadr, mount, job, side, speed):
                 plate = st["carry"] or (segs[si]["name"].split("→")[0] if si >= 0 else None)
                 d.qpos[:] = 0
                 d.qpos[qadr] = q
-                draw_hits(v, m, d, mount, plate)
+                draw_hits(v, m, d, job.ck, plate)
                 v.sync()
                 time.sleep(0.02 / speed)
             t_end = time.time() + 2.0
             while v.is_running() and time.time() < t_end:
                 v.sync()
                 time.sleep(0.05)
-
-
-# ---------------------------------------------------------------- 실행
 
 
 def place_picture(job, path):

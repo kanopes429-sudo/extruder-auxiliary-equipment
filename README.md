@@ -7,29 +7,29 @@
 - 로봇: Doosan P3020 근사 모델 + ㄷ자 틀 집게
 - 범위: 물건을 레이저로 지정해 잡고, 버티고, 지정한 곳에 내려놓는다. 압출 금형 판 분리 작업으로 검증한다
 
-자세한 목표와 범위는 [팀 차터](docs/day01/charter_day01_v2.md)에 있다. 예전 컨셉에서 바뀐 과정은 [7일차 README](docs/old_docs/day07/README_day07.md)에 있다.
+자세한 목표와 범위는 [팀 차터](docs/day01/charter_day01_v2.md)에 있다. 예전 컨셉에서 바뀐 과정은 [7일차 README](old/old_docs/day07/README_day07.md)에 있다.
 
 ## 폴더
 
 | 폴더 | 내용 |
 |---|---|
 | `docs/` | 산출물 문서 (charter, register, problem, requirements …), 개발 기록 `dev_log.md` |
-| `models/` | P3020 근사 모델, UR20 근사 모델(비교용) |
-| `scripts/` | 장면 생성, 닿는지 확인, 경로 계산·최적화, 지표, 센서 확인 |
-| `scenes/` | MuJoCo 장면 XML |
+| `models/` | P3020 근사 모델 |
+| `scripts/` | 장면 생성, 경로 계산·최적화, 지표, 센서와 구동 확인 |
+| `scenes/` | MuJoCo 장면 XML (v5) |
 | `src/` | 로봇 프로그램 |
 | `tests/` | 판정 테스트 |
 | `logs/` | 실행 기록 |
+| `old/` | 예전 컨셉의 문서, 코드, 장면(v1 ~ v4), 모델, 기록, 그림. 지금 코드와 서로 쓰지 않는다 |
 
 ## 실행
 
 ```bash
 uv sync
 uv run pytest
-uv run python scripts/build_scene.py --version v5
+uv run python scripts/build_scene.py
 uv run python scripts/check_scene.py
-uv run python scripts/plan_path.py --version v5 --view
-uv run python scripts/sensor_view.py
+uv run python scripts/plan_path.py --view
 ```
 
 자주 쓰는 명령과 정상 결과는 [개발 환경 명세](docs/day05/env_day05_v1.md)에 있다.

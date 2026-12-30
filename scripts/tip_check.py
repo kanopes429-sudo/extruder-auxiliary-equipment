@@ -1,6 +1,6 @@
 """카트가 넘어지지 않는지 확인 (7일차 구동 확인, drive.md 7장).
 
-    uv run python scripts/tip_check.py                 # 장면 v3, 오른쪽 통로, 판 6장 작업 경로 전체
+    uv run python scripts/tip_check.py                 # 장면 v5, 오른쪽 통로, 판 6장 작업 경로 전체
     uv run python scripts/tip_check.py --battery-x 0.2 --battery-y 0.15   # 배터리 위치 바꿔 보기 (카트 중심 기준 m)
 
 방법 (멈춘 상태, 정지 안정성)
@@ -9,7 +9,7 @@
     바퀴가 닿는 사각형(받침) 안에 있는지, 가장 가까운 가장자리까지 몇 cm 남는지 본다.
   - 가정 자세: 어깨 회전을 15° 씩 돌리며 팔을 수평으로 끝까지 뻗고 허용 30kg 을 든 경우도 본다 (가장 불리한 가정).
   - 움직일 때의 관성은 넣지 않았다 (8일차 동작 설계에서 가속을 정한 뒤 다시 본다).
-출력: 터미널 표, logs/tip_<버전>_<통로>.csv, docs/img/tip_<버전>_<통로>.png
+출력: 터미널 표, logs/tip_<버전>_<통로>.csv, docs/day07/img/tip_<버전>_<통로>.png
 """
 import argparse
 import csv
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import metrics  # noqa: E402
 import plan_path as pp  # noqa: E402
 import robots  # noqa: E402
-from check_reach import ROOT  # noqa: E402
+from kinematics import ROOT  # noqa: E402
 
 # ---- 가정값 (drive.md 와 같게. 부품을 고르면 바꾼다) ----
 CART_FRAME = 40.0          # 카트 구조물 kg (가정)
@@ -61,7 +61,7 @@ def margin(p, rect):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="v3")
+    ap.add_argument("--version", default="v5")
     ap.add_argument("--side", default="right", choices=["right", "left"])
     ap.add_argument("--battery-x", type=float, default=0.0, help="배터리 위치: 카트 중심에서 x m")
     ap.add_argument("--battery-y", type=float, default=0.0, help="배터리 위치: 카트 중심에서 y m")
@@ -69,7 +69,7 @@ def main():
     ap.add_argument("--battery-kg", type=float, default=BATTERY, help="배터리 무게 kg")
     a = ap.parse_args()
 
-    r = pp.run_case(a.version, a.side, "task", quiet=True, write_logs=False, seed=a.seed)
+    r = pp.run_case(a.version, a.side, quiet=True, write_logs=False, seed=a.seed)
     m, d, qadr, mount, job = r["m"], r["d"], r["qadr"], r["mount"], r["job"]
     R = robots.R
     gid = m.body("gripper").id
@@ -120,7 +120,7 @@ def main():
     grip = float(sum(m.body_mass[b] for b in range(m.nbody) if in_sub(m, b, gid)))
     held = m.geom_pos[m.geom("held").id].copy()
     ext = []
-    for load_name, mp in (("판 20kg", metrics.plate_mass(0.05) if metrics.KG_PER_CM else 20.0),
+    for load_name, mp in (("판 20kg", metrics.plate_mass(0.05)),
                           (f"허용 {R.payload:.0f}kg", R.payload - grip)):
         m.body_mass[gid] = m0 + mp
         m.body_ipos[gid] = (m0 * ip0 + mp * held) / (m0 + mp)
@@ -169,7 +169,7 @@ def main():
     print("저장:", out.relative_to(ROOT))
 
     # 그림: 위에서 본 받침 사각형과 무게중심 궤적
-    from torque_table import pick_font
+    from report import pick_font
     plt.rcParams["font.family"] = pick_font()
     plt.rcParams["axes.unicode_minus"] = False
     fig, ax = plt.subplots(figsize=(7.5, 6.5))
@@ -195,7 +195,7 @@ def main():
     ax.legend(loc="upper left", fontsize=8, bbox_to_anchor=(1.01, 1.0))
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    img = ROOT / "docs" / ("day07/img" if a.version == "v5" else "img") / f"tip_{a.version}_{a.side}.png"
+    img = ROOT / "docs" / "day07" / "img" / f"tip_{a.version}_{a.side}.png"
     img.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(img, dpi=110)
     print("저장:", img.relative_to(ROOT))

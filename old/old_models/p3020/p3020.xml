@@ -1,0 +1,94 @@
+<mujoco model="p3020">
+  <!-- scripts/make_p3020.py 가 만든 근사 모델. 직접 고치지 말고 스크립트를 고친다.
+       관절·질량·관성·토크 한계: 두산로보틱스 공식 URDF (doosan-robot2/dsr_description2/urdf/p3020.urdf).
+       형상: 캡슐·원기둥 단순화 (실물 외형과 다름). -->
+  <compiler angle="radian" autolimits="true"/>
+  <option integrator="implicitfast"/>
+
+  <default>
+    <default class="p3020">
+      <general biastype="affine" gainprm="15000" biasprm="0 -15000 -1500"/>
+      <geom type="capsule" group="0" density="0"/>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4"/>
+      <default class="joint_1">
+        <joint damping="20" armature="0.3"/>
+        <general forcerange="-459 459" ctrlrange="-6.2832 6.2832"/>
+      </default>
+      <default class="joint_2">
+        <joint damping="20" armature="0.3"/>
+        <general forcerange="-841 841" ctrlrange="-2.1817 2.1817"/>
+      </default>
+      <default class="joint_3">
+        <joint damping="20" armature="0.3"/>
+        <general forcerange="-484 484" ctrlrange="-2.7925 2.7925"/>
+      </default>
+      <default class="joint_5">
+        <joint damping="5" armature="0.3"/>
+        <general forcerange="-70 70" ctrlrange="-6.2832 6.2832"/>
+      </default>
+      <default class="joint_6">
+        <joint damping="5" armature="0.3"/>
+        <general forcerange="-50 50" ctrlrange="-6.2832 6.2832"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="p_white" rgba="0.92 0.92 0.92 1" specular="0.5" shininess="0.25"/>
+    <material name="p_blue" rgba="0.15 0.35 0.65 1" specular="0.5" shininess="0.25"/>
+    <material name="p_dark" rgba="0.2 0.2 0.2 1" specular="0.5" shininess="0.25"/>
+  </asset>
+
+  <worldbody>
+    <body name="base_link" childclass="p3020">
+      <inertial pos="0.000006 -0.007232 0.10749" mass="9.55" fullinertia="0.01 0.01 0.01 1e-05 1e-05 1e-05"/>
+      <geom name="p_base" type="cylinder" fromto="0 0 0 0 0 0.36" size="0.12" material="p_dark" contype="0" conaffinity="0"/>
+      <body name="link_1" pos="0 0 0.3943" quat="1 0 0 0">
+        <joint name="joint_1" axis="0 0 1" range="-6.2832 6.2832" class="joint_1"/>
+        <inertial pos="-0.000011 0.11205 -0.065579" mass="28.624" fullinertia="0.69287 0.36715 0.46086 0 0 0"/>
+        <geom name="p_shoulder" fromto="0 0 -0.03 0 0 0.03" size="0.115" material="p_white"/>
+        <geom name="p_shoulder_side" fromto="0 0 0 0 0.16 0" size="0.10" material="p_white"/>
+        <body name="link_2" pos="0 0.2351 0" quat="0.499998 -0.500002 -0.5 -0.5">
+          <joint name="joint_2" axis="0 0 1" range="-2.1817 2.1817" class="joint_2"/>
+          <inertial pos="0.4005 0.000005 0.006736" mass="30.357" fullinertia="0.17985 4.5411 4.4825 0.000214 0.00018611 0"/>
+          <geom name="p_j2" type="cylinder" fromto="0 0 -0.09 0 0 0.07" size="0.11" material="p_blue"/>
+          <geom name="p_upper" fromto="0.10 0 0 0.92 0 0" size="0.085" material="p_white"/>
+          <body name="link_3" pos="1.01 0 0" quat="0.707105 0 0 0.707108">
+            <joint name="joint_3" axis="0 0 1" range="-2.7925 2.7925" class="joint_3"/>
+            <inertial pos="0.000018 -0.010564 -0.12656" mass="2.836" fullinertia="0.01971 0.017956 0.017026 0 0 3.5784e-06"/>
+            <geom name="p_j3" type="cylinder" fromto="0 0 0.06 0 0 -0.20" size="0.09" material="p_blue"/>
+            <geom name="p_fore" fromto="0 -0.08 -0.1731 0 -0.82 -0.1731" size="0.07" material="p_white"/>
+            <body name="link_4" pos="0 -0.89 -0.1731" quat="0.707105 0.707108 0 0">
+              <inertial pos="-0.000022 -0.12656 -0.30746" mass="6.057" fullinertia="0.56389 0.56341 0.023517 0 0 0"/>
+              <geom name="p_wrist_side" fromto="0 0 0 0 0.12 0" size="0.07" material="p_white"/>
+              <body name="link_5" pos="0 0.1459 0" quat="0.707105 -0.707108 0 0">
+                <joint name="joint_5" axis="0 0 1" range="-6.2832 6.2832" class="joint_5"/>
+                <inertial pos="0.000029 -0.00224 -0.050131" mass="2.959" fullinertia="0.016572 0.013688 0.0099949 0 0 0"/>
+                <geom name="p_j5" type="cylinder" fromto="0 0 -0.07 0 0 0.07" size="0.075" material="p_blue"/>
+                <geom name="p_wrist_down" fromto="0 -0.02 0 0 -0.10 0" size="0.065" material="p_white"/>
+                <body name="link_6" pos="0 -0.13 0" quat="0.707105 0.707108 0 0">
+                  <joint name="joint_6" axis="0 0 1" range="-6.2832 6.2832" class="joint_6"/>
+                  <inertial pos="-0.000232 -0.027102 -0.055618" mass="1.087" fullinertia="0.007557 0.0071074 0.0078136 0 0 0"/>
+                  <geom name="p_flange" type="cylinder" fromto="0 0 -0.02 0 0 0" size="0.063" material="p_dark"/>
+                  <site name="attachment_site" pos="0 0 0" quat="1 0 0 0"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general class="joint_1" name="joint_1" joint="joint_1"/>
+    <general class="joint_2" name="joint_2" joint="joint_2"/>
+    <general class="joint_3" name="joint_3" joint="joint_3"/>
+    <general class="joint_5" name="joint_5" joint="joint_5"/>
+    <general class="joint_6" name="joint_6" joint="joint_6"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="1.570796 0 2.2 0.941593 0" ctrl="1.570796 0 2.2 0.941593 0"/>
+  </keyframe>
+</mujoco>

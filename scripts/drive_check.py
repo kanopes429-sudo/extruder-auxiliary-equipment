@@ -17,8 +17,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 import plan_path as pp  # noqa: E402
 import robots  # noqa: E402
-from check_reach import ROOT  # noqa: E402
-from torque_table import pick_font  # noqa: E402
+from kinematics import ROOT  # noqa: E402
+from report import pick_font  # noqa: E402
 
 LIMIT = np.array([430, 800, 460, 55, 45.0])     # 설명서: 관절별 최대 허용 토크 (손목 꺾기만 허용 모멘트 55) N·m
 
@@ -40,7 +40,7 @@ def main():
     for side in ("right", "left"):
         for seed in map(int, a.seeds.split(",")):
             with contextlib.redirect_stdout(io.StringIO()):
-                job = pp.run_case("v5", side, "task", seed=seed, quiet=True, write_logs=False)["job"]
+                job = pp.run_case("v5", side, seed=seed, quiet=True, write_logs=False)["job"]
             ext = stretched(job)
             rows += [dict(t, side=side, seed=seed) for t in job.timing]
             mine = [t for t in rows if t["side"] == side and t["seed"] == seed]

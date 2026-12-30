@@ -10,8 +10,8 @@ import numpy as np
 
 import build_scene as bs
 import metrics
-from check_reach import ROOT
 from drop_sim import G, Pile
+from kinematics import ROOT
 
 CASES = (("세워서 멈춤", 0, 0.0, 0.0), ("옮길 때", 0, 3.7, 0.0), ("당겨 뺄 때", 0, 0.0, 100.0), ("25° 기울여 내릴 때", 25, 2.9, 0.0))
 PLATE, RAMP, SEC = "P6", 0.3, 1.0

@@ -14,6 +14,7 @@ import numpy as np
 
 import build_scene as bs
 import plan_path as pp
+from kinematics import ray
 
 HALF = np.array([0.15, 0.20, 0.85])
 VIEWS = ((-52, 7), (-60, 30))
@@ -60,7 +61,7 @@ def standing(m, s):
 
 def check(side, seed, every):
     with contextlib.redirect_stdout(io.StringIO()):
-        job = pp.run_case("v5", side, "task", seed=seed, quiet=True, write_logs=False)["job"]
+        job = pp.run_case("v5", side, seed=seed, quiet=True, write_logs=False)["job"]
     m, d, s = job.m, job.d, -1 if side == "right" else 1
     xy, behind = standing(m, s)
     wk, lid = m.geom("worker").id, [m.geom(f"lidar{k}").id for k in (1, 2)]
@@ -117,12 +118,9 @@ def check(side, seed, every):
         plate, slot = sg["name"].split()[0].split("→")
         final = next(x["name"] for x in job.segs if x["name"].startswith(plate) and x["name"].endswith("자리 위로")).split()[0].split("→")[1]
         q, st, _ = [f for f in job.frames if f[2] == si][-1]
-        x, y = job.spot(final)
-        a = job.lay_yaw(x, y)
-        u, w = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
-        pts = [np.array([*(np.array([x, y]) + i * u + j * w), 0.003]) for i in np.linspace(-0.1, 0.1, 5) for j in np.linspace(-0.15, 0.15, 7)]
+        pts = job.floor_points(final)
         look(q, st)
-        gid, rate = np.zeros(1, np.int32), []
+        rate = []
         for lo, hi in VIEWS:
             n = 0
             for p in pts:
@@ -132,11 +130,7 @@ def check(side, seed, every):
                     if not lo <= np.degrees(np.arcsin(v[2] / dist)) <= hi:
                         continue
                     m.geom_rgba[g, 3] = 0
-                    args = (m, d, o, v / dist, None, 1, -1, gid)
-                    try:
-                        t = mujoco.mj_ray(*args)
-                    except TypeError:
-                        t = mujoco.mj_ray(*args, None)
+                    t, _ = ray(m, d, o, v / dist)
                     m.geom_rgba[g, 3] = 1
                     if t < 0 or t > dist - 0.06:             # 먼저 놓은 판에 기댈 자리는 그 판이 보여도 본 것으로 친다
                         n += 1

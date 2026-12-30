@@ -8,6 +8,7 @@ __pycache__/
 logs/*.mp4
 logs/*.gif
 logs/cache/
+old/old_logs/cache/
 
 # OS
 .DS_Store

@@ -4,13 +4,12 @@
 거리는 어깨 회전 축에서 놓을 자리까지의 수평 거리 m. 어깨·팔꿈치·손목 힘이 제한 안이고 손끝이 닿는 가장 먼 곳이다.
 주변 장비와 부딪히는지는 보지 않는다 (그것은 놓을 때마다 lay.py 가 확인).
 """
-import mujoco
 import numpy as np
 
 import build_scene as bs
 import metrics
-from check_reach import POS_OK_MM, ROT_OK_DEG, solve_ik
 from common import branch
+from kinematics import POS_OK_MM, ROT_OK_DEG, pose, solve_ik
 
 STEP_R = 0.02                     # 거리를 살피는 간격 m
 START_R, END_R = 0.70, 2.10
@@ -56,9 +55,7 @@ class Reach:
                     ok = False
                     break
                 qs[k] = best
-                d.qpos[:], d.qvel[:] = 0, 0
-                d.qpos[qadr] = best
-                mujoco.mj_forward(m, d)
+                pose(m, d, qadr, best)
                 lift, elbow, wrist = np.abs(d.qfrc_bias[dadr[1:4]])
                 ok = ok and lift <= STILL * sp["lift_nm"] and elbow <= STILL * sp["elbow_nm"] and wrist <= STILL * sp["wrist_nm"]
             if ok:
@@ -80,8 +77,8 @@ def main():
     import matplotlib.pyplot as plt
 
     import plan_path as pp
-    from check_reach import ROOT
-    from torque_table import pick_font
+    from kinematics import ROOT
+    from report import pick_font
 
     class Stop(Exception):
         pass
@@ -98,13 +95,13 @@ def main():
             for kg in range(0, 27, 2):
                 got[round(grip, 1), kg] = job.reach_limit("P6", kg)
         raise Stop
-    keep, pp.TaskJob.run = pp.TaskJob.run, table
+    keep, pp.Job.run = pp.Job.run, table
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             pp.run_case("v5", "right", quiet=True, write_logs=False)
     except Stop:
         pass
-    pp.TaskJob.run = keep
+    pp.Job.run = keep
     grips = sorted({k[0] for k in got})
     print("놓을 수 있는 가장 먼 거리 m (어깨 축에서. 부딪힘은 따로 확인)")
     print(f"{'판 무게 kg':<10}" + "".join(f"{'집게 ' + str(g) + 'kg':>14}" for g in grips))

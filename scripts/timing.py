@@ -9,6 +9,7 @@ import numpy as np
 
 import robots
 from common import snap
+from kinematics import pose
 from steps import CACHE, code_text, digest, save
 
 DT = 0.02            # 1칸의 시간 s
@@ -44,9 +45,7 @@ def measure(job, q):
     force, still, tip = np.zeros_like(s), np.zeros_like(s), np.zeros((len(s), 3))
     acc, extra = np.zeros(m.nv), np.zeros(m.nv)
     for i in range(len(s)):
-        d.qpos[:], d.qvel[:] = 0, 0
-        d.qpos[qadr] = s[i]
-        mujoco.mj_forward(m, d)
+        pose(m, d, qadr, s[i])
         still[i], tip[i] = d.qfrc_bias[dadr], d.site_xpos[sid]
         d.qvel[dadr] = v[i]
         mujoco.mj_forward(m, d)
