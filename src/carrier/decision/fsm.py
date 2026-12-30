@@ -253,7 +253,7 @@ class Fsm:
                 self.place = o.point
             elif rule == "8":
                 self.kg = a.weight
-            elif rule == "11":
+            elif rule in ("11", "11-1"):                         # 옮긴 물건은 잊는다. 잘못 놓았어도 다시 잡으러 가지 않는다
                 self.item = None
             if rule in ("6", "10") or to in ("S11", "S12"):
                 self.tries = {"S4": 0, "S8": 0}

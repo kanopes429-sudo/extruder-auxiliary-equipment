@@ -2,7 +2,7 @@
 
 > 설계⑦⑨ · D06 갱신 · 작성 강민구 · 검토 — · 상태 초안 · v0.2 · 근거 [시스템 구조·안전 개념 v1.3](../day04/architecture_day04_v1.md), [기능 분해서 v1.4](../day05/functions_day05_v1.md), [동작 설계서 v0.2](../day08/behavior_day08_v1.md)
 
-시스템 구조의 모듈을 파일과 함수로 나누고, 함수마다 받는 것과 돌려주는 것, 단위를 정한다. 10일차에 이 표대로 시험과 코드를 만든다. **설계이며, `judge.py`를 뺀 나머지 파일은 함수 이름과 설명만 있고 내용은 비어 있다.** 모드 1을 기준으로 쓴다.
+시스템 구조의 모듈을 파일과 함수로 나누고, 함수마다 받는 것과 돌려주는 것, 단위를 정한다. 10일차에 이 표대로 시험과 코드를 만들었다. **`run.py`는 11일차에 만든다.** 모드 1을 기준으로 쓴다.
 
 ## ① 정한 것
 
@@ -30,34 +30,34 @@
 
 ## ③ 모듈 표
 
-함수마다 한 줄이다. "지금"은 저장소에 같은 일을 하는 코드가 있는지를 뜻한다. 근거를 누르면 그 문서의 줄로, 코드 이름을 누르면 그 파일로 간다.
+함수마다 한 줄이다. "불러 쓰는 코드"는 그 함수가 쓰는 `scripts/`의 파일이다. 근거를 누르면 그 문서의 줄로, 코드 이름을 누르면 그 파일로 간다.
 
 ### 리모컨 — `remote.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `read(t)` | 지금 눌린 버튼을 읽는다. 시뮬레이션에서는 시험마다 적어 둔 순서대로 누른다 | 시각 s → `Buttons` | [F-01 지시 받기](../day05/functions_day05_v1.md#f-01) | 없음 |
+| `read(t)` | 지금 눌린 버튼을 읽는다. 시뮬레이션에서는 시험마다 적어 둔 순서대로 누른다 | 시각 s → `Buttons` | [F-01 지시 받기](../day05/functions_day05_v1.md#f-01) | — |
 
 알림은 `Fsm.step`이 정하고 로그의 `notice` 칸에 남긴다(⑤). 실물에서 조작기 화면에 나올 글자는 11일차에 `run.py`가 실행 창에 띄운다. 알림을 보내는 함수는 따로 두지 않는다.
 
 ### 인식 — `perception.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `find_laser()` | 레이저 점을 찾는다. 장면에 둔 점의 위치로 대신한다 | 없음 → 점 x·y·z m 또는 None | [F-02 가리킨 곳 찾기](../day05/functions_day05_v1.md#f-02) | 없음 |
-| `measure_item(point)` | 가리킨 물건을 잰다. 장면에 둔 물건의 위치와 크기로 대신한다 | 점 m → `Item` 또는 None | [F-04 물건 재기](../day05/functions_day05_v1.md#f-04) | 없음 |
-| `find_spot(item, point, weight)` | 구역 안에서 놓을 자리를 고르고, 95% 이상 보이는지 확인한다 | `Item`, 가리킨 점 m, 무게 kg → `Spot` 또는 None | [F-03 주변 파악](../day05/functions_day05_v1.md#f-03)<br>[F-05 물건과 놓을 곳 정하기](../day05/functions_day05_v1.md#f-05) | [`place_rule.py`](../../scripts/place_rule.py), [`see.py`](../../scripts/see.py) |
-| `is_clear(spot, path)` | 놓을 자리와 경로에 새로 들어온 것이 없는지 본다 | `Spot`, `Path` → True/False | [F-12 옮기기 전 살피기](../day05/functions_day05_v1.md#f-12)<br>[F-18 놓을 자리 다시 보기](../day05/functions_day05_v1.md#f-18) | 없음 |
-| `is_placed(item, spot)` | 물건이 정한 자리에 놓였는지 본다. 장면에서 멈춘 위치로 대신한다 | `Item`, `Spot` → True/False | [F-21 결과 확인](../day05/functions_day05_v1.md#f-21) | 없음 |
+| `find_laser()` | 레이저 점을 찾는다. 장면에 둔 점의 위치로 대신한다 | 없음 → 점 x·y·z m 또는 None | [F-02 가리킨 곳 찾기](../day05/functions_day05_v1.md#f-02) | — |
+| `measure_item(point)` | 가리킨 물건을 잰다. 장면에 둔 물건의 위치와 크기로 대신한다 | 점 m → `Item` 또는 None | [F-04 물건 재기](../day05/functions_day05_v1.md#f-04) | [`plates.py`](../../scripts/plates.py), [`kinematics.py`](../../scripts/kinematics.py) |
+| `find_spot(item, point, weight)` | 구역 안에서 놓을 자리를 고르고, 95% 이상 보이는지 확인한다 | `Item`, 가리킨 점 m, 무게 kg → `Spot` 또는 None | [F-03 주변 파악](../day05/functions_day05_v1.md#f-03)<br>[F-05 물건과 놓을 곳 정하기](../day05/functions_day05_v1.md#f-05) | [`plan_path.py`](../../scripts/plan_path.py), [`place_rule.py`](../../scripts/place_rule.py), [`see.py`](../../scripts/see.py) |
+| `is_clear(spot, path)` | 놓을 자리와 경로에 새로 들어온 것이 없는지 본다 | `Spot`, `Path` → True/False | [F-12 옮기기 전 살피기](../day05/functions_day05_v1.md#f-12)<br>[F-18 놓을 자리 다시 보기](../day05/functions_day05_v1.md#f-18) | [`collision.py`](../../scripts/collision.py), [`kinematics.py`](../../scripts/kinematics.py) |
+| `is_placed(item, spot)` | 물건이 정한 자리에 놓였는지 본다. 장면에서 멈춘 위치로 대신한다 | `Item`, `Spot` → True/False | [F-21 결과 확인](../day05/functions_day05_v1.md#f-21) | [`plates.py`](../../scripts/plates.py) |
 
 `find_spot`은 이동의 `can_place`와 `reach_limit`을 불러 쓴다(⑯). 놓을 수 있는 자리인지는 팔을 계산해 봐야 알기 때문이다.
 
 ### 작업 — `fsm.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `can_take(item)` | 크기, 예상 무게, 물건 앞의 틈으로 잡아도 되는지 정한다 | `Item` → 되면 None, 안 되면 알림 이름 | [F-06 잡아도 되는지 판정](../day05/functions_day05_v1.md#f-06) | 일부 ([`weigh.py`](../../scripts/weigh.py)의 무게 한도) |
-| `Fsm.step(obs)` | 전이표에서 맞는 줄을 찾아 다음 상태로 가고, 할 일을 정한다. 시간 제한과 다시 시도한 횟수도 센다 | `Obs` → `Command` | [동작 설계서 ③](../day08/behavior_day08_v1.md) | 없음 |
+| `can_take(item)` | 크기, 예상 무게, 물건 앞의 틈으로 잡아도 되는지 정한다 | `Item` → 되면 None, 안 되면 알림 이름 | [F-06 잡아도 되는지 판정](../day05/functions_day05_v1.md#f-06) | — |
+| `Fsm.step(obs)` | 전이표에서 맞는 줄을 찾아 다음 상태로 가고, 할 일을 정한다. 시간 제한과 다시 시도한 횟수도 센다 | `Obs` → `Command` | [동작 설계서 ③](../day08/behavior_day08_v1.md) | — |
 
 아래 다섯 판정은 `Fsm.step` 안에서 한다. 잰 값을 기준과 견주는 것뿐이라 함수를 따로 만들지 않는다.
 
@@ -69,21 +69,21 @@
 
 ### 이동 — `arm.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `plan(part, q, item, spot, weight)` | 한 부분의 경로를 계산한다. 부분의 이름은 아래 표에 있다 | 부분 이름, 관절 각 rad, `Item`, `Spot`, 무게 kg → `Path` 또는 None | [F-07 잡기](../day05/functions_day05_v1.md#f-07)<br>[F-14 빼내기·들어 올리기](../day05/functions_day05_v1.md#f-14)<br>[F-17 옮기기](../day05/functions_day05_v1.md#f-17)<br>[F-20 내려놓기](../day05/functions_day05_v1.md#f-20)<br>[F-23 물러나서 기다리기](../day05/functions_day05_v1.md#f-23) | [`find_path.py`](../../scripts/find_path.py), [`pick.py`](../../scripts/pick.py), [`lay.py`](../../scripts/lay.py), [`timing.py`](../../scripts/timing.py) |
-| `can_place(item, spot, weight)` | 그 자리에 기울여 놓고 물러날 수 있는지 미리 풀어 본다 | `Item`, `Spot`, 무게 kg → True/False | [F-06 잡아도 되는지 판정](../day05/functions_day05_v1.md#f-06) | [`lay.py`](../../scripts/lay.py) |
-| `reach_limit(item, weight)` | 이 무게로 팔을 뻗어도 되는 거리를 구한다 | `Item`, 무게 kg → 거리 m | [F-13 떼어도 되는지 판정](../day05/functions_day05_v1.md#f-13) | [`reach.py`](../../scripts/reach.py) |
-| `follow(path, speed)` | 계산한 자세를 차례로 넣어, 경로를 한 주기만큼 따라간다. 받은 속도까지 서서히 바꾸고, 0이면 멈춘다 | `Path`, 속도 0.0\~0.5 → 도착 True/False | [F-17 옮기기](../day05/functions_day05_v1.md#f-17)<br>[F-24 안전 감시](../day05/functions_day05_v1.md#f-24) | 없음 (화면 재생만 있음) |
-| `state()` | 팔의 지금 상태를 잰다. 당기는 힘은 시험에서 넣은 값을 돌려준다 | 없음 → `ArmState` | [F-12 옮기기 전 살피기](../day05/functions_day05_v1.md#f-12)<br>[F-15 떼어 낸 상태 재기](../day05/functions_day05_v1.md#f-15)<br>[F-18 놓을 자리 다시 보기](../day05/functions_day05_v1.md#f-18) | 일부 ([`weigh.py`](../../scripts/weigh.py)의 무게) |
+| `plan(part, q, item, spot, weight)` | 한 부분의 경로를 계산한다. 부분의 이름은 아래 표에 있다 | 부분 이름, 관절 각 rad, `Item`, `Spot`, 무게 kg → `Path` 또는 None | [F-07 잡기](../day05/functions_day05_v1.md#f-07)<br>[F-14 빼내기·들어 올리기](../day05/functions_day05_v1.md#f-14)<br>[F-17 옮기기](../day05/functions_day05_v1.md#f-17)<br>[F-20 내려놓기](../day05/functions_day05_v1.md#f-20)<br>[F-23 물러나서 기다리기](../day05/functions_day05_v1.md#f-23) | [`plan_path.py`](../../scripts/plan_path.py), [`find_path.py`](../../scripts/find_path.py), [`pick.py`](../../scripts/pick.py), [`lay.py`](../../scripts/lay.py), [`see.py`](../../scripts/see.py), [`timing.py`](../../scripts/timing.py) |
+| `can_place(item, spot, weight)` | 그 자리에 기울여 놓고 물러날 수 있는지 미리 풀어 본다 | `Item`, `Spot`, 무게 kg → True/False | [F-06 잡아도 되는지 판정](../day05/functions_day05_v1.md#f-06) | [`plan_path.py`](../../scripts/plan_path.py), [`lay.py`](../../scripts/lay.py) |
+| `reach_limit(item, weight)` | 이 무게로 팔을 뻗어도 되는 거리를 구한다 | `Item`, 무게 kg → 거리 m | [F-13 떼어도 되는지 판정](../day05/functions_day05_v1.md#f-13) | [`plan_path.py`](../../scripts/plan_path.py), [`reach.py`](../../scripts/reach.py) |
+| `follow(path, speed)` | 계산한 자세를 차례로 넣어, 경로를 한 주기만큼 따라간다. 받은 속도까지 서서히 바꾸고, 0이면 멈춘다 | `Path`, 속도 0.0\~0.5 → 도착 True/False | [F-17 옮기기](../day05/functions_day05_v1.md#f-17)<br>[F-24 안전 감시](../day05/functions_day05_v1.md#f-24) | [`common.py`](../../scripts/common.py) |
+| `state()` | 팔의 지금 상태를 잰다. 당기는 힘은 시험에서 넣은 값을 돌려준다 | 없음 → `ArmState` | [F-12 옮기기 전 살피기](../day05/functions_day05_v1.md#f-12)<br>[F-15 떼어 낸 상태 재기](../day05/functions_day05_v1.md#f-15)<br>[F-18 놓을 자리 다시 보기](../day05/functions_day05_v1.md#f-18) | [`plan_path.py`](../../scripts/plan_path.py) |
 
 계산한 경로의 빠르기는 관절 최고 속도의 50%에 맞춰져 있다. 안전은 낼 수 있는 속도만 정하고, 서서히 바꾸는 것은 `follow`가 맡는다. 길은 바뀌지 않고 따라가는 빠르기만 바뀐다. 줄일 때는 1초에 83%, 올릴 때는 1초에 25%씩 바꾼다([동작 설계서 ②](../day08/behavior_day08_v1.md)).
 
 `plan`에 넣는 부분 이름과 상태의 관계는 다음과 같다.
 
-| 부분 이름 | 상태 | 하는 일 | 지금 |
+| 부분 이름 | 상태 | 하는 일 | 불러 쓰는 코드 |
 |---|---|---|---|
-| `aim` | S1 | 금형 쪽, 바닥 쪽 두 곳을 차례로 본다 | 없음 |
+| `aim` | S1 | 금형 쪽, 바닥 쪽 두 곳을 차례로 본다 | `travel` |
 | `look` | S2 | 놓을 자리를 카메라로 내려다보러 간다. 라이다로 모자랄 때만 | `look` |
 | `go` | S3 | 물건 앞 12cm로 간다 | `go` |
 | `approach` | S4 | 물건에 다가간다 | `pick`의 앞부분 |
@@ -95,29 +95,29 @@
 
 ### 집게 — `gripper.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `grasp(speed)` | 패드 한쪽 800N으로 조인다. 한 주기만큼 움직이고, 속도가 0이면 멈춘다 | 속도 0.0\~0.5 → 없음 | [F-07 잡기](../day05/functions_day05_v1.md#f-07) | 없음 (판을 집게에 붙이기만 함) |
-| `release(speed)` | 천천히 푼다. 한 주기만큼 움직이고, 속도가 0이면 멈춘다 | 속도 0.0\~0.5 → 없음 | [F-20 내려놓기](../day05/functions_day05_v1.md#f-20) | 일부 ([`lay.py`](../../scripts/lay.py), [`drop_sim.py`](../../scripts/drop_sim.py)) |
-| `state()` | 조이는 힘과 집게 위치를 잰다. 시험에서 넣은 값을 돌려준다 | 없음 → `GripState` | [F-08 잡은 상태 재기](../day05/functions_day05_v1.md#f-08) | 없음 |
+| `grasp(speed)` | 패드 한쪽 800N으로 조인다. 한 주기만큼 움직이고, 속도가 0이면 멈춘다 | 속도 0.0\~0.5 → 없음 | [F-07 잡기](../day05/functions_day05_v1.md#f-07) | — |
+| `release(speed)` | 천천히 푼다. 한 주기만큼 움직이고, 속도가 0이면 멈춘다 | 속도 0.0\~0.5 → 없음 | [F-20 내려놓기](../day05/functions_day05_v1.md#f-20) | — |
+| `state()` | 조이는 힘과 집게 위치를 잰다. 시험에서 넣은 값을 돌려준다 | 없음 → `GripState` | [F-08 잡은 상태 재기](../day05/functions_day05_v1.md#f-08) | — |
 
 안전이 속도를 0으로 정하면 집게도 그 자리에서 멈춘다. 0이 아니면 빠르기는 같다.
 
 ### 안전 — `safety.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `distance(points, arm, known)` | 새로 나타난 것과 움직이는 팔 사이의 가장 짧은 거리를 구한다. 받침대는 뺀다 | 라이다 점 m, 팔의 점 m, 원래 있던 것 m → 거리 m | [안전 개념 ④](../day04/architecture_day04_v1.md) | 일부 ([`lidar_check.py`](../../scripts/lidar_check.py)) |
-| `Safety.step(s)` | 낼 수 있는 속도를 정한다. 멈춘 이유와, 다시 움직이려면 실행을 눌러야 하는지도 정한다 | `SafetyInput` → `SafetyOutput` | [안전 개념 ④](../day04/architecture_day04_v1.md)<br>[정지 1: 1.0m 안](../day08/behavior_day08_v1.md#s-1), [정지 2: 버튼·끊김](../day08/behavior_day08_v1.md#s-2)<br>[정지 3: 물러남](../day08/behavior_day08_v1.md#s-3), [정지 4: 원인 없앰](../day08/behavior_day08_v1.md#s-4) | 없음 |
+| `distance(points, arm, known)` | 새로 나타난 것과 움직이는 팔 사이의 가장 짧은 거리를 구한다. 받침대는 뺀다 | 라이다 점 m, 팔의 점 m, 원래 있던 것 m → 거리 m | [안전 개념 ④](../day04/architecture_day04_v1.md) | — |
+| `Safety.step(s)` | 낼 수 있는 속도를 정한다. 멈춘 이유와, 다시 움직이려면 실행을 눌러야 하는지도 정한다 | `SafetyInput` → `SafetyOutput` | [안전 개념 ④](../day04/architecture_day04_v1.md)<br>[정지 1: 1.0m 안](../day08/behavior_day08_v1.md#s-1), [정지 2: 버튼·끊김](../day08/behavior_day08_v1.md#s-2)<br>[정지 3: 물러남](../day08/behavior_day08_v1.md#s-3), [정지 4: 원인 없앰](../day08/behavior_day08_v1.md#s-4) | — |
 
 ### 기록 — `logger.py`, 판정 — `judge.py`
 
-| 함수 | 하는 일 | 입력 → 출력 | 근거 | 지금 |
+| 함수 | 하는 일 | 입력 → 출력 | 근거 | 불러 쓰는 코드 |
 |---|---|---|---|---|
-| `log(event)` | 로그에 한 줄을 남긴다(⑤) | `Event` → `logs/events.jsonl` 한 줄 | [F-25 결과 기록](../day05/functions_day05_v1.md#f-25) | 없음 |
-| `summarize(events, scene)` | 로그와 장면의 정답 값으로 한 판의 결과를 모은다. 안전 절차를 어긴 횟수는 `run.py`가 더한다(⑥) | `Event` 목록, 장면 → 판정에 넣을 사전 | [F-25 결과 기록](../day05/functions_day05_v1.md#f-25) | 없음 |
-| `save_result(result)` | 결과를 한 줄 남긴다 | 사전 → `logs/results.csv` 한 줄 | [F-25 결과 기록](../day05/functions_day05_v1.md#f-25)<br>[R-04 결과 한 줄 남기기](../day03/requirements_day03_v1.md#r-04) | 없음 |
-| `judge(result)` | 요구사항마다 합격인지 정한다 (`judge.py`) | 사전 → 항목별 True/False | [요구사항 ②](../day03/requirements_day03_v1.md) | 있음 ([R-01, R-05 \~ R-09](../day03/requirements_day03_v1.md)) |
+| `log(event)` | 로그에 한 줄을 남긴다(⑤) | `Event` → `logs/events.jsonl` 한 줄 | [F-25 결과 기록](../day05/functions_day05_v1.md#f-25) | — |
+| `summarize(events, scene)` | 로그와 장면의 정답 값으로 한 판의 결과를 모은다. 안전 절차를 어긴 횟수는 `run.py`가 더한다(⑥) | `Event` 목록, 장면 → 판정에 넣을 사전 | [F-25 결과 기록](../day05/functions_day05_v1.md#f-25) | — |
+| `save_result(result)` | 결과를 한 줄 남긴다 | 사전 → `logs/results.csv` 한 줄 | [F-25 결과 기록](../day05/functions_day05_v1.md#f-25)<br>[R-04 결과 한 줄 남기기](../day03/requirements_day03_v1.md#r-04) | — |
+| `judge(result)` | 요구사항마다 합격인지 정한다 (`judge.py`) | 사전 → 항목별 True/False | [요구사항 ②](../day03/requirements_day03_v1.md) | — |
 
 ## ④ 주고받는 데이터
 
@@ -209,4 +209,5 @@
 | 버전 | 날짜 | 커밋 | 바뀐 내용 | 이유 |
 |---|---|---|---|---|
 | v0.1 | 2026-12-30 | 77474fb | 파일 8개, 함수 표, 주고받는 데이터, 로그의 칸 초안 | 9일차 |
-| v0.2 | 2026-12-30 | 다음 버전에 기록 | 파일을 층별 폴더로 나눔(②). `grasp`와 `release`가 속도를 받게 함(③). `Obs`에 레이저 점을, 새 묶음 `Scene`을 더하고, `Command`에 로그에 남길 사건을, `Path`에 부분 이름과 판의 상태를 더함(④). `scripts/`가 `Item`을 받게 고친 것을 적음(①, ⑥, ⑦). 기준값을 `config/`에 모음(⑥) | 10일차 가이드라인의 표준 구조. 시험을 쓰면서, 받는 값만으로는 집게를 멈추거나 가리킨 곳을 기억할 수 없는 것을 찾음 |
+| v0.2 | 2026-12-30 | e6d8b6e | 파일을 층별 폴더로 나눔(②). `grasp`와 `release`가 속도를 받게 함(③). `Obs`에 레이저 점을, 새 묶음 `Scene`을 더하고, `Command`에 로그에 남길 사건을, `Path`에 부분 이름과 판의 상태를 더함(④). `scripts/`가 `Item`을 받게 고친 것을 적음(①, ⑥, ⑦). 기준값을 `config/`에 모음(⑥) | 10일차 가이드라인의 표준 구조. 시험을 쓰면서, 받는 값만으로는 집게를 멈추거나 가리킨 곳을 기억할 수 없는 것을 찾음 |
+| v0.2 유지 | 2026-12-30 | 다음 버전에 기록 | 파일이 비어 있다는 설명을 고치고, "지금" 칸을 "불러 쓰는 코드"로 바꿈(③) | 10일차 점검. 코드를 모두 만듦 |

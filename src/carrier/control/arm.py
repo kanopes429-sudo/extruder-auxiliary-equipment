@@ -98,10 +98,18 @@ def plan(part, q, item, spot, weight):
     job.sync_pose()
     job.segs, job.frames = [], [(job.q.copy(), snap(job.st), -1)]
     tag, th = f"{name}→{job.slot}", thing.thick
+    at = job.die_point(thing)
+    away = (job.p - at(0, 0, 0)) @ -job.back()                                  # 물건 앞면에서 손끝까지의 거리
+    before = job.spec["pre"][0][1:]                                             # 물건 앞 12cm
+    beside = abs(away) < before[0] + 0.005 and np.linalg.norm(job.p - at(away, 0, 0)) < 0.01   # 물건 바로 앞에 있는지
     rest = (job.spec["lay_deg"], 0.0005)                                        # 모서리를 댄 자세: 기울기 °, 높이 m
     ok = True
 
-    if part == "aim":
+    if part in ("go", "leave") and beside:                                      # 잡았던 물건에서 곧게 물러난다 (6-1, 6-2, 복구 6)
+        job.st = dict(removed=list(down), carry=None, placed=down)
+        job.W.apply(job.st)
+        ok = job.straight(f"{tag} 물러나기", at(*before), job.die_q, name)
+    elif part == "aim":
         views = AIM[scene.side]
         for k, (vx, vy, vz, turn) in enumerate(views):
             ok = ok and job.travel(f"보는 자세 {k + 1}", np.array([vx, vy, vz]), job.quat_yaw(np.radians(turn)), None)
@@ -113,12 +121,11 @@ def plan(part, q, item, spot, weight):
         safe, _ = ik_candidates(job.m, job.d, job.ik, job.ck, p, o, job.q, job.seeds, None, MARGIN_FINE)
         ok = bool(safe) and job.go(thing)                                       # 닿지 않는 곳이면 길을 찾아보지 않는다
     elif part == "approach":
-        at = job.die_point(thing)
         for w in job.spec["pre"][1:]:
             ok = ok and job.straight(f"{tag} {w[0]}", at(*w[1:]), job.die_q, name)
         ok = ok and job.straight(f"{tag} 잡기", at(0, 0, 0), job.die_q, name)
     elif part == "pull":
-        at, (little, more) = job.die_point(thing), job.spec["post"]
+        little, more = job.spec["post"]
         behind = job.W.pl.behind(thing, job.back())
         job.st = job.taken(thing)
         job.W.apply(job.st)
@@ -126,8 +133,15 @@ def plan(part, q, item, spot, weight):
         job.add(f"{tag} 무게 재기", "정지", [job.q] * HOLD, name)
         ok = ok and job.straight(f"{tag} {more[0]}", at(*more[1:]), job.die_q, name)
     elif part == "carry":
+        tilt = job.carry_tilt([job.q])
+        if tilt > 0.5:                                                          # 내려놓다 만 자세면 먼저 세우며 들어 올린다 (10-1)
+            job.st = dict(job.st, laying=True)
+            up = job.p[2] - job.lay_pose(job.slot, th, tilt, 0.0)[0][2]         # 지금 모서리의 높이
+            ok = job.lay_move(f"{tag} 다시 들어 올리기", job.slot, th, (tilt, up), (0, HIGH), name, ("floor", *down))
+            job.st = dict(job.st, laying=False)
         p, o, tail = job.lay_target(thing)
-        ok = job.travel(f"{tag} 자리 위로", p, o, name, tail=tail)
+        if np.linalg.norm(job.p - p) > 0.002:                                   # 이미 자리 위면 옮기지 않는다
+            ok = ok and job.travel(f"{tag} 자리 위로", p, o, name, tail=tail)
     elif part == "place":
         for step, a, b, touch in job.lay_steps()[0]:
             ok = ok and job.lay_move(f"{tag} {step}", job.slot, th, a, b, name, touch)
