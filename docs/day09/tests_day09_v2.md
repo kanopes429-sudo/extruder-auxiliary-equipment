@@ -1,8 +1,8 @@
 # D04 시험 목록 v2 — 현장 중량물 운반 보조
 
-> D04 갱신 · 시험 목록·추적표 · 작성 강민구(QA) · 검토 — · 상태 초안 · v2.0 · 근거 [요구사항 v1.2](../day03/requirements_day03_v1.md), [동작 설계서 v0.1](../day08/behavior_day08_v1.md), [소프트웨어 구조서 v0.1](software_day09_v1.md)
+> D04 갱신 · 시험 목록·추적표 · 작성 강민구(QA) · 검토 — · 상태 초안 · v2.1 · 근거 [요구사항 v1.2](../day03/requirements_day03_v1.md), [동작 설계서 v0.2](../day08/behavior_day08_v1.md), [소프트웨어 구조서 v0.2](software_day09_v1.md)
 
-작은 것부터 시험해야 실패했을 때 원인을 좁힐 수 있다. 그래서 시험을 함수 하나, 전이 한 줄, 이어진 동작, 한 판, 바뀐 조건의 다섯 수준으로 모은다. **목록이며, 시험 파일은 10일차에 만든다.** 5일차의 시험 시나리오는 [v1.2](../day05/tests_day05_v1.md)에 있다.
+작은 것부터 시험해야 실패했을 때 원인을 좁힐 수 있다. 그래서 시험을 함수 하나, 전이 한 줄, 이어진 동작, 한 판, 바뀐 조건의 다섯 수준으로 모은다. 시험 파일은 `tests/unit/`과 `tests/fsm/`에 있다(10일차). 통합 시험부터는 그날 만든다. 5일차의 시험 시나리오는 [v1.2](../day05/tests_day05_v1.md)에 있다.
 
 ## ① 수준
 
@@ -108,7 +108,7 @@
 | 시험 | 지금 상태 | 넣는 값 | 맞는 결과 | 요구사항 |
 |---|---|---|---|---|
 | [S-2-1](../day08/behavior_day08_v1.md#t-2-1) | S0 | 놓을 곳 없이 실행을 누름 | S11, `need_place` | [R-03](../day03/requirements_day03_v1.md#r-03) |
-| [S-3-1](../day08/behavior_day08_v1.md#t-3-1) | S1 | ① 점을 못 찾음<br>② 5초 넘음 | S11, `need_place` | [R-06](../day03/requirements_day03_v1.md#r-06) |
+| [S-3-1](../day08/behavior_day08_v1.md#t-3-1) | S1 | ① 점을 못 찾음<br>② 26초 넘음 | S11, `need_place` | [R-06](../day03/requirements_day03_v1.md#r-06) |
 | [S-4-1](../day08/behavior_day08_v1.md#t-4-1) | S2 | ① 자리 없음<br>② 크기가 안 맞음<br>③ 27kg<br>④ 7초 넘음 | S11<br>① `need_place`<br>② `need_gripper`<br>③ `cannot_move`<br>④ `need_place` | [R-02](../day03/requirements_day03_v1.md#r-02), [R-03](../day03/requirements_day03_v1.md#r-03) |
 | [S-5-1](../day08/behavior_day08_v1.md#t-5-1) | S3 | ① 경로 없음<br>② 17초 넘음 | S11, `cannot_move` | [R-03](../day03/requirements_day03_v1.md#r-03) |
 | [S-6-1](../day08/behavior_day08_v1.md#t-6-1) | S4 | 조이는 힘 600N, 첫 번째 | 집게를 풀고 S3 | [R-02](../day03/requirements_day03_v1.md#r-02), [R-08](../day03/requirements_day03_v1.md#r-08) |
@@ -127,9 +127,9 @@
 | 시험 | 지금 상태 | 넣는 값 | 맞는 결과 | 요구사항 |
 |---|---|---|---|---|
 | [S-복구&nbsp;1](../day08/behavior_day08_v1.md#r-1) | S11 | 레이저를 다시 켬 | S1 | [R-03](../day03/requirements_day03_v1.md#r-03) |
-| [S-복구&nbsp;2](../day08/behavior_day08_v1.md#r-2) | S11 | 집게를 바꾸고 실행을 누름 | S2 | [R-02](../day03/requirements_day03_v1.md#r-02) |
-| [S-복구&nbsp;3](../day08/behavior_day08_v1.md#r-3) | S11 | 물건을 직접 고정하고 실행을 누름 | S4 | [R-02](../day03/requirements_day03_v1.md#r-02) |
-| [S-복구&nbsp;4](../day08/behavior_day08_v1.md#r-4) | S11 | 다른 문제를 확인하고 실행을 누름 | S10 | [R-06](../day03/requirements_day03_v1.md#r-06) |
+| [S-복구&nbsp;2](../day08/behavior_day08_v1.md#r-2) | S11 | 크기가 맞지 않아 멈춘 뒤(4-1) 실행을 누름 | S2 | [R-02](../day03/requirements_day03_v1.md#r-02) |
+| [S-복구&nbsp;3](../day08/behavior_day08_v1.md#r-3) | S11 | 두 번 잡지 못해 멈춘 뒤(6-2) 실행을 누름 | S4 | [R-02](../day03/requirements_day03_v1.md#r-02) |
+| [S-복구&nbsp;4](../day08/behavior_day08_v1.md#r-4) | S11 | 다른 이유로 멈춘 뒤 실행을 누름 | S10 | [R-06](../day03/requirements_day03_v1.md#r-06) |
 | [S-복구&nbsp;5](../day08/behavior_day08_v1.md#r-5) | S12 | 원인을 치우고 실행을 누름 | 멈춘 단계 (S6에서 멈췄으면 S6) | [R-03](../day03/requirements_day03_v1.md#r-03), [R-10](../day03/requirements_day03_v1.md#r-10) |
 | [S-복구&nbsp;6](../day08/behavior_day08_v1.md#r-6) | S12 | 무게가 넘어 멈춘 뒤 실행을 누름<br>① 실린 무게 27kg<br>② 실린 무게 0kg | ① 집게를 풀지 않고 S12 그대로<br>② S9 | [R-01](../day03/requirements_day03_v1.md#r-01) |
 
@@ -222,4 +222,5 @@
 | 버전 | 날짜 | 커밋 | 바뀐 내용 | 이유 |
 |---|---|---|---|---|
 | v0.1 \~ v1.2 | 2026-12-01 \~ 12-29 | 55d1f28 \~ 9115a51 | 요구사항마다 둔 시험 시나리오 | [v1.2](../day05/tests_day05_v1.md) |
-| v2.0 | 2026-12-30 | 다음 버전에 기록 | 시험을 다섯 수준으로 모음. 단위, 전이, 통합 시험을 더하고 반복 횟수와 판정 방법을 정함. 모드 2의 시험을 뺌 | 9일차. 모드 2는 시뮬레이션에서 구현하지 않음 |
+| v2.0 | 2026-12-30 | 77474fb | 시험을 다섯 수준으로 모음. 단위, 전이, 통합 시험을 더하고 반복 횟수와 판정 방법을 정함. 모드 2의 시험을 뺌 | 9일차. 모드 2는 시뮬레이션에서 구현하지 않음 |
+| v2.1 | 2026-12-30 | 다음 버전에 기록 | 복구 2 \~ 4의 넣는 값을, S11에 온 이유로 바꾸고, S1의 시간을 26초로 바꿈(③) | 동작 설계서 v0.2 |

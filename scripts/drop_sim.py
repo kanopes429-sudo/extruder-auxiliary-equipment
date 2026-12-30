@@ -72,6 +72,13 @@ class Pile:
         self.d.qpos[:], self.down = keep[0], list(keep[1])
         self._park()
 
+    def put(self, poses):
+        """놓인 물건들을 {이름: (위치, 쿼터니언)} 자세로 둔다"""
+        self.down = list(poses)
+        for n, (p, o) in poses.items():
+            self.d.qpos[self._q(n)] = [*p, *o]
+        self._park()
+
     def lowest(self, n):
         """판 n 의 가장 낮은 모서리 높이 m"""
         b = self.m.body(n).id

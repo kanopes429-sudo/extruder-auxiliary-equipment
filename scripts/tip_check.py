@@ -110,7 +110,7 @@ def main():
         M, c = total(mr, cr)
         mg, edge = margin(c[:2], rect)
         name = job.segs[si]["name"] if si >= 0 else "대기"
-        rows.append((k, name, st["carry"] or "", M, c[0], c[1], c[2], mg, edge))
+        rows.append((k, name, job.name(st["carry"]) if st["carry"] else "", M, c[0], c[1], c[2], mg, edge))
         if worst is None or mg < worst[7]:
             worst = rows[-1]
     job.W.apply(dict(removed=[], carry=None, placed={}))

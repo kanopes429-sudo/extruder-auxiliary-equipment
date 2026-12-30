@@ -1,12 +1,7 @@
-"""판정 함수 테스트. 요구사항 표(docs/day03/requirements_day03_v1.md)의 숫자를 그대로 확인한다."""
-import sys
-from pathlib import Path
-
+"""U-21: 판정 함수 테스트. 요구사항 표(docs/day03/requirements_day03_v1.md)의 숫자를 그대로 확인한다."""
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from judge import judge
+from carrier.logging.judge import judge
 
 
 def good_result():

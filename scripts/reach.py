@@ -17,26 +17,26 @@ STILL = 0.97                      # 자리를 정할 때, 멈춘 자세의 힘�
 
 
 class Reach:
-    def real_kg(self, plate):
-        """실제 판 무게 (시뮬레이션의 정답 값. 로봇은 재기 전에는 모름)"""
-        return self.actual.get(plate, metrics.plate_mass(dict(bs.PLATES)[plate]))
+    def real_kg(self, item):
+        """실제 무게 (시뮬레이션의 정답 값. 로봇은 재기 전에는 모름)"""
+        return self.actual.get(item, metrics.plate_mass(item.thick))
 
-    def reach_limit(self, plate, kg=None):
+    def reach_limit(self, item, kg=None):
         """이 판을 들고 놓을 수 있는 가장 먼 거리 m. kg 를 주지 않으면 잰 무게(재기 전에는 어림값)로 계산"""
         if kg is None:
-            kg = self.mass.get(plate, metrics.plate_mass(dict(bs.PLATES)[plate]))
+            kg = self.mass.get(item, metrics.plate_mass(item.thick))
         if not hasattr(self, "_far"):
             self._far = {}
-        if (plate, round(kg, 2)) not in self._far:
-            self._far[plate, round(kg, 2)] = self._scan(plate, kg)
-        return self._far[plate, round(kg, 2)]
+        if (item.size, round(kg, 2)) not in self._far:
+            self._far[item.size, round(kg, 2)] = self._scan(item, kg)
+        return self._far[item.size, round(kg, 2)]
 
-    def _scan(self, plate, kg):
+    def _scan(self, item, kg):
         qadr, dadr, lo, hi, sid = self.ik
-        m, d, sp, th = self.m, self.d, self.spec, dict(bs.PLATES)[plate]
+        m, d, sp, th = self.m, self.d, self.spec, item.thick
         keep_mass, keep_base = self.W.mass, self.base
-        self.W.mass, self.base = {plate: kg}, 0.0
-        self.W.apply(dict(self.st, carry=plate, laying=True))
+        self.W.mass, self.base = {item: kg}, 0.0
+        self.W.apply(dict(self.st, carry=item, laying=True))
         self.lay_yaw(1.0, 1.0)
         shape = branch(self.q)
         qs, far = {}, 0.0
@@ -93,7 +93,7 @@ def main():
             job.W.m0 = body + grip - full
             job._far = {}
             for kg in range(0, 27, 2):
-                got[round(grip, 1), kg] = job.reach_limit("P6", kg)
+                got[round(grip, 1), kg] = job.reach_limit(job.by_name["P6"], kg)
         raise Stop
     keep, pp.Job.run = pp.Job.run, table
     try:

@@ -1,7 +1,28 @@
-"""장면 속 판을 켜고 끄기(Plates)와, 부딪힘을 글로 적을 때 쓰는 이름."""
+"""옮길 물건(Item), 장면 속 판을 켜고 끄기(Plates), 부딪힘을 글로 적을 때 쓰는 이름.
+
+경로 계산은 물건의 위치와 크기를 Item 에서만 읽는다. 판 이름(P1 ~ P6)은 장면의 어느 모양을 숨기거나 옮길지 가리키는 데만 쓴다.
+"""
+from typing import NamedTuple
+
 import mujoco
+import numpy as np
 
 REMOVE_ORDER = ["P1", "P2", "P3", "P4", "P5", "P6"]   # 앞쪽 판부터 꺼낸다
+
+THINNER = 0.0005      # 장면의 판은 맞닿지 않게 앞뒤로 이만큼씩 얇다 m
+
+
+class Item(NamedTuple):
+    """옮길 물건. src/carrier 의 Item 과 같은 칸"""
+    pos: tuple            # 가운데의 위치 x, y, z m
+    quat: tuple           # 자세 쿼터니언 w, x, y, z
+    size: tuple           # 두께, 폭, 높이 mm
+    gap: float            # 앞의 틈 m
+
+    @property
+    def thick(self):
+        """두께 m"""
+        return self.size[0] / 1000
 
 
 class Plates:
@@ -24,6 +45,21 @@ class Plates:
         self.zones = {n: [g for g, nm in enumerate(names) if nm.startswith(f"zone_{n}_") or nm == f"zone_worker_{n}"]
                       for n in REMOVE_ORDER}
 
+        self.pos0 = {n: m.geom_pos[g].copy() for n, g in self.ids.items()}
+
+    def find(self, item):
+        """이 물건이 장면의 어느 판인지 처음 위치로 찾는다. 장면에 없으면 None"""
+        return next((n for n, p in self.pos0.items() if np.abs(p - item.pos).max() < 0.005), None)
+
+    def behind(self, item, back):
+        """물건 바로 뒤에 맞닿아 있는 것의 이름. back 은 뒤쪽 방향. 없으면 None"""
+        m, p = self.m, np.array(item.pos) + np.array(back) * (item.thick / 2 + 0.003)
+        for g in range(m.ngeom):
+            if m.geom_bodyid[g] == 0 and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX and m.geom_contype[g] \
+                    and (np.abs(p - m.geom_pos[g]) <= m.geom_size[g]).all():
+                return m.geom(g).name
+        return None
+
     def _show(self, g, on, rgba=None):
         m = self.m
         if rgba is not None:
@@ -37,13 +73,12 @@ class Plates:
         for g in self.extra[n]:
             self.m.geom_rgba[g, 3] = 0
 
-    def carry_plate(self, n):
-        """판 n 을 집게 안 held 블록으로 보이게 한다"""
-        m, h = self.m, self.held
-        th, hy, hz = m.geom_size[self.ids[n]]                   # 판 반두께, 반폭, 반높이 (세계 x, y, z)
-        m.geom_size[h] = [th, hy, hz]
-        m.geom_pos[h, 0] = th + 0.0005
-        self._show(h, True, self.rgba0[n])
+    def carry_plate(self, item):
+        """물건을 집게 안 held 블록으로 보이게 한다"""
+        m, h, n = self.m, self.held, self.find(item)
+        m.geom_size[h] = [item.thick / 2 - THINNER, item.size[1] / 2000, item.size[2] / 2000]
+        m.geom_pos[h, 0] = item.thick / 2
+        self._show(h, True, self.rgba0[n] if n else np.array([0.91, 0.64, 0.24, 1.0]))
 
     def set_zones(self, n):
         """판 n 의 볼트 공간·작업자 영역을 켠다 (n=None 이면 모두 끔). 켠 것은 화면에 옅게 보인다."""

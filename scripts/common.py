@@ -47,7 +47,7 @@ def count_jitter(qs):
 
 
 class World:
-    """판 상태: 꺼낸 판(숨김) / 들고 있는 판(집게 안 held) / 바닥에 놓은 판(그 자리에 표시) / 켜진 볼트 공간"""
+    """판 상태: 꺼낸 판(removed: 숨길 장면의 이름) / 들고 있는 판(carry: Item) / 바닥에 놓은 판(placed: 장면의 이름과 자세) / 켜진 볼트 공간"""
 
     def __init__(self, m, d):
         self.m, self.d = m, d
@@ -60,17 +60,17 @@ class World:
         self.quat0 = {n: m.geom_quat[g].copy() for n, g in self.pl.ids.items()}
         self.gid = m.body("gripper").id
         self.m0, self.ip0 = float(m.body_mass[self.gid]), m.body_ipos[self.gid].copy()
-        self.mass = {}                                   # 로봇이 잰 판 무게 kg. 재기 전에는 두께로 어림한 값을 쓴다
+        self.mass = {}                                   # 로봇이 잰 무게 {Item: kg}. 재기 전에는 두께로 어림한 값을 쓴다
 
-    def payload(self, plate):
-        """들고 있는 판 무게를 집게 몸체 질량·무게중심에 더한다 (토크 계산용). plate=None 이면 되돌림"""
+    def payload(self, item):
+        """들고 있는 물건의 무게를 집게 몸체 질량·무게중심에 더한다 (토크 계산용). item=None 이면 되돌림"""
         m, g = self.m, self.gid
-        if plate is None:
+        if item is None:
             m.body_mass[g], m.body_ipos[g] = self.m0, self.ip0
             return
-        mp = self.mass.get(plate)
+        mp = self.mass.get(item)
         if mp is None:
-            mp = metrics.plate_mass(2 * (m.geom_size[self.pl.ids[plate], 0] + 0.0005))
+            mp = metrics.plate_mass(item.thick)
         hp = m.geom_pos[self.pl.held]
         m.body_mass[g] = self.m0 + mp
         m.body_ipos[g] = (self.m0 * self.ip0 + mp * hp) / (self.m0 + mp)
@@ -124,6 +124,15 @@ class Base:
         self.die_q = quat_of(spec["die_R"])
         self.frames, self.segs = [], []
         self.st = dict(removed=[], carry=None, placed={})
+
+    def name(self, item):
+        """이 물건에 해당하는 장면의 판 이름. 장면에 없는 물건이면 None"""
+        return self.W.pl.find(item)
+
+    def taken(self, item, **more):
+        """이 물건을 들었을 때의 판 상태"""
+        n = self.name(item)
+        return dict(self.st, carry=item, removed=self.st["removed"] + ([n] if n else []), **more)
 
     def add(self, name, kind, qs, plate, miss=0, bad=(), clear=None, note=""):
         """구간 하나를 기록하고 재생용 프레임을 붙인다"""

@@ -4,8 +4,10 @@
 모드 2(R-11, R-12)는 시뮬레이션에서 구현하지 않으므로 판정하지 않는다.
 """
 
-ITEM_COUNT = 6            # R-06 옮길 물건 수 (검증 작업: 금형 판 6장)
-MAX_TIME_PER_ITEM = 61.0  # R-07 물건당 시간 상한 (s)
+from carrier.config import CONFIG
+
+ITEM_COUNT = CONFIG["judge"]["item_count"]                # R-06 옮길 물건 수 (검증 작업: 금형 판 6장)
+MAX_TIME_PER_ITEM = CONFIG["judge"]["max_time_per_item"]  # R-07 물건당 시간 상한 (s)
 
 
 def judge(result: dict) -> dict:

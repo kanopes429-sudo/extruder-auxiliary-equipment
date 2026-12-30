@@ -34,14 +34,15 @@
 | 모드 1 경로 (판 6장, 무작위로 가리킨 한 곳) | `uv run python scripts/plan_path.py --version v5 --side right --view` | 처음에는 몇 분, 바뀐 것이 없으면 몇 초 뒤 뷰어가 열림. 표에 `실패`가 없음. 결과는 `logs/path_v5_right.csv` |
 | 놓기만 6장 | `uv run python scripts/plan_path.py --version v5 --side right --only place` | 표에 `실패`가 없음. 그림은 `logs/place_right.png` |
 | 한 판의 한 부분만 | `uv run python scripts/plan_path.py --version v5 --side right --only carry --plate P4` | 끝난 상태가 지난번과 같은지 알려 줌. 전체를 한 번 돌린 뒤에 쓴다 |
-| 가리킨 곳에 1장만 | `uv run python scripts/plan_path.py --version v5 --side right --plan P1:1.21/-0.83 --view` | 표에 `25.0° 에서 놓음`. 놓을 수 없는 좌표면 `거절`이 나오고 잡지 않음 |
+| 가리킨 곳에 1장만 | `uv run python scripts/plan_path.py --version v5 --side right --plan P1:1.21/-0.70 --view` | 표에 `25.0° 에서 놓음`. 놓을 수 없는 좌표면 `거절`이 나오고 잡지 않음 |
 | 구동 설계서의 관절 힘 표 | `uv run python scripts/drive_check.py` | 여섯 줄 모두 `제한 넘음 0개`. 함께 나오는 그림은 문서에 쓰지 않음 |
 | 집게가 판을 놓치지 않는 힘 | `uv run python scripts/grip_check.py` | 약 1분. 마찰 0.3 줄의 가장 큰 값이 400 |
 | 무게별 가동 범위 | `uv run python scripts/reach.py` | 집게 4.0kg에서 16kg 판 1.32m, 20kg 판 1.16m |
 | 판이 예상보다 무거울 때 | `uv run python scripts/plan_path.py --version v5 --side right --actual P2:24` | P2에 `놓을 곳을 … 로 바꿈`이 나옴 |
 | 라이다가 사람과 놓을 자리를 보는지 | `uv run python scripts/lidar_check.py` | 양쪽 통로에서 `둘 다 0곳`. 저장된 경로가 없으면 먼저 몇 분 계산함 |
 | 카트 넘어짐 | `uv run python scripts/tip_check.py --version v5 --side left --seed 3 --battery-kg 14` | `작업 경로 통과`. 최소 13.0cm |
-| 판정 테스트 | `uv run pytest` | `14 passed` |
+| 시험 (단위, 전이) | `uv run pytest -q` | `130 passed`. 경로를 계산하는 시험이 있어 2분 안팎 걸림 |
+| 한 모듈의 시험만 | `uv run pytest -q tests/unit/test_safety.py` | 그 모듈의 시험이 모두 통과 |
 
 경로 계산은 판마다 일곱 부분으로 나뉜다. 코드를 고친 뒤 전체 명령을 다시 돌리면, 고친 부분과 그 영향을 받는 뒷부분만 계산한다. 힘이나 최고 속도를 넘는 구간은 마지막에 자동으로 늦춘다(`timing.py`). 저장된 결과(`logs/cache/`)는 지워도 되고, `--fresh`를 붙이면 쓰지 않는다.
 
@@ -71,4 +72,5 @@
 | v1.2 | 2026-12-29 | 577ab9c | 경로 계산을 부분별로 돌리는 명령과 부분마다 고칠 파일을 더함 | 7일차 코드 분할. 고친 부분만 다시 계산하기 위해 |
 | v1.2 유지 | 2026-12-29 | 09e0aad | 구동 확인과 카트 넘어짐 명령을 더함 | 구동·전기 설계서 v1.0 |
 | v1.2 유지 | 2026-12-29 | 52b74c7 | 놓을 자리를 확인하는 부분(`look`)과 라이다 확인 명령을 더함 | 센서 설계서 ④ |
-| v1.2 유지 | 2026-12-30 | 다음 버전에 기록 | 예전 코드와 자료를 `old/`로 나누고, 명령을 장면 v5만 남김(②). 길 찾기 코드의 이름을 `motion.py`에서 `find_path.py`로 바꾸고, 예비 길 찾기를 뺌 | 9일차. 지금 쓰는 것과 예전 것을 섞지 않음 |
+| v1.2 유지 | 2026-12-30 | 77474fb | 예전 코드와 자료를 `old/`로 나누고, 명령을 장면 v5만 남김(②). 길 찾기 코드의 이름을 `motion.py`에서 `find_path.py`로 바꾸고, 예비 길 찾기를 뺌 | 9일차. 지금 쓰는 것과 예전 것을 섞지 않음 |
+| v1.2 유지 | 2026-12-30 | 다음 버전에 기록 | 시험 명령과 1장만 돌리는 예의 좌표를 고침(②). 1.21/-0.83은 고른 자리가 89%만 보여 거절됨. 파이썬 3.11 이상만 받게 함 | 10일차. 설정 파일을 읽는 `tomllib`이 3.11부터 있음 |

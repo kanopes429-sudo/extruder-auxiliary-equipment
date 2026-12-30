@@ -2,7 +2,6 @@
 import mujoco
 import numpy as np
 
-import build_scene as bs
 import robots
 from collision import MARGIN_FINE, MARGIN_FREE
 from common import STEP, branch, ik_candidates, quat_of, snap
@@ -18,9 +17,10 @@ HAND_HALF = 0.171    # 집게 폭의 절반 m
 class Lay:
     # ---- 맨바닥이나 먼저 놓은 판 위에 눕혀 놓기 (v5)
     base = 0.0      # 지금 놓을 면의 높이 m (바닥 0, 판 더미 위면 그 윗면)
+    yaw = None      # 판이 눕는 방향 rad 을 밖에서 정할 때. None 이면 가리킨 곳에서 계산한다
 
     def spot(self, slot):
-        """놓을 지점 x, y: 시험용 지점 이름(D1) 또는 가리킨 좌표("1.21/-0.83")"""
+        """놓을 지점 x, y: 시험용 지점 이름(D1) 또는 가리킨 좌표("1.21/-0.70")"""
         if slot in self.spec["spots"]:
             return self.spec["spots"][slot]
         return [float(v) for v in slot.split("/")]
@@ -43,6 +43,8 @@ class Lay:
 
     def lay_yaw(self, x, y):
         """판이 눕는 방향 (rad). 줄이 나란하도록, 모든 판을 팔이 가리킨 곳으로 뻗는 방향에 맞춘다"""
+        if self.yaw is not None:
+            return self.yaw
         return self.arm_yaw(*(self.spot(self.pointed) if self.pointed else (x, y)))
 
     def lay_pose(self, slot, th, deg, up, yaw=None):
@@ -82,11 +84,11 @@ class Lay:
         self.commit(name, "눕히기", [out], plate)
         return out["miss"] == 0
 
-    def can_place(self, plate, slot):
+    def can_place(self, item, slot):
         """잡기 전에: 가리킨 곳에서 눕혀 놓고 물러나는 동작이 끝까지 되는지 미리 풀어 본다 (지금 팔 모양 그대로)"""
         keep = (self.q, self.st, self.segs, self.frames)
-        th, ok = dict(bs.PLATES)[plate], False
-        self.st = dict(self.st, carry=plate, removed=self.st["removed"] + [plate], laying=True)
+        plate, th, ok = self.name(item), item.thick, False
+        self.st = self.taken(item, laying=True)
         self.W.apply(self.st)
         p, o = self.lay_pose(slot, th, 0, HIGH)
         safe, _ = ik_candidates(self.m, self.d, self.ik, self.ck, p, o, self.q, self.seeds, plate, MARGIN_FINE)
@@ -123,14 +125,15 @@ class Lay:
         return [("내리기", (0, HIGH), (0, LOW), ()), ("기울이기", (0, LOW), (deg, 0.05), ()),
                 ("모서리 대기", (deg, 0.05), rest, ("floor", *self.st["placed"]))], rest
 
-    def lay_target(self, plate):
+    def lay_target(self, item):
         """자리 위에 세워 든 손끝 위치·자세와, 이어질 내리기 동작"""
-        th = dict(bs.PLATES)[plate]
-        return *self.lay_pose(self.slot, th, 0, HIGH), ([self.lay_pose(self.slot, th, 0, LOW)], plate)
+        th = item.thick
+        return *self.lay_pose(self.slot, th, 0, HIGH), ([self.lay_pose(self.slot, th, 0, LOW)], self.name(item))
 
-    def lay_down(self, plate):
+    def lay_down(self, item):
         """내리기 → 기울이기 → 모서리 대기 → 풀기 → 물러나기. 넘어갈 만큼만 기울이고, 눕는 것은 판에 맡긴다"""
-        slot, th, tag = self.slot, dict(bs.PLATES)[plate], f"{plate}→{self.slot}"
+        slot, th, plate = self.slot, item.thick, self.name(item)
+        tag = f"{plate}→{slot}"
         self.st = dict(self.st, laying=True)
         self.W.apply(self.st)
         steps, rest = self.lay_steps()

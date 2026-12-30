@@ -3,9 +3,13 @@
 관련: docs/day09/software_day09_v1.md ③
 """
 
+import math
 from dataclasses import dataclass
 
-from remote import Buttons
+from carrier.config import CONFIG
+from carrier.io.remote import Buttons
+
+SET = CONFIG["safety"]
 
 
 @dataclass
@@ -46,11 +50,15 @@ def distance(points, arm, known):
     근거:
         docs/day04/architecture_day04_v1.md ④
     """
-    raise NotImplementedError
+    new = [p for p in points if all(math.dist(p, k) > SET["known_near_m"] for k in known)]
+    return min((math.dist(p, a) for p in new for a in arm), default=math.inf)
 
 
 class Safety:
     """안전 감시. 멈춘 이유와, 실행을 눌러야 하는지를 기억한다."""
+
+    def __init__(self):
+        self.reason, self.need_run = "", False
 
     def step(self, s):
         """낼 수 있는 속도를 정한다.
@@ -67,4 +75,25 @@ class Safety:
             docs/day04/architecture_day04_v1.md ④
             docs/day08/behavior_day08_v1.md 정지 1 ~ 4
         """
-        raise NotImplementedError
+        b = s.buttons
+        causes = [("estop", b.estop), ("stop", b.stop), ("signal", s.t - b.last_signal >= SET["signal_s"]),
+                  ("lidar", not all(s.lidar_ok)), ("hit", s.collision and not s.touching),
+                  ("range", s.out_of_range), ("legs", not s.legs_locked)]
+        cause = next((name for name, on in causes if on), "")
+        near = s.distance <= SET["stop_m"]
+        if cause:                                    # 원인을 없애고 실행을 눌러야 풀린다
+            self.reason, self.need_run = cause, True
+        elif self.need_run and s.buttons.run:
+            self.reason, self.need_run = "", False
+        if not self.need_run:
+            if not near:                             # 물러나면 스스로 풀린다
+                self.reason = ""
+            elif s.moving:                           # 멈춰 있을 때 가까이 온 것은 정지로 보지 않는다
+                self.reason = "near"
+        if self.reason or near:
+            speed = 0.0
+        elif s.distance <= SET["slow_m"]:
+            speed = SET["speed_slow"]
+        else:
+            speed = SET["speed_max"]
+        return SafetyOutput(speed, self.reason, self.need_run)

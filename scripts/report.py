@@ -73,7 +73,7 @@ def play(m, d, qadr, job, side, speed):
                     except Exception:
                         pass
                     last_seg = si
-                plate = st["carry"] or (segs[si]["name"].split("→")[0] if si >= 0 else None)
+                plate = job.name(st["carry"]) if st["carry"] else (segs[si]["name"].split("→")[0] if si >= 0 else None)
                 d.qpos[:] = 0
                 d.qpos[qadr] = q
                 draw_hits(v, m, d, job.ck, plate)

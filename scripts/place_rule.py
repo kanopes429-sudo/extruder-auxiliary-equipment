@@ -1,8 +1,6 @@
 """판을 어디에 어떤 순서로 놓을지 정하는 규칙. 놓는 규칙을 바꿀 때는 이 파일만 고친다."""
 import numpy as np
 
-import build_scene as bs
-
 WALK = 1.29                                   # 놓는 곳의 |y| 상한 m. 이웃 라인 쪽에 사람이 지나갈 길 약 0.5m 를 남김
 THIN = 0.02                                   # 이보다 얇은 판은 집게 턱이 바닥에 먼저 닿아 빈 바닥에 못 놓음 m
 BESIDE = (0.01, 0.03, 0.05, 0.07, 0.09, 0.11, 0.13)  # 앞 판 끝에서 다음 판 모서리까지 m: 좁은 것부터, 처음으로 되는 것
@@ -12,12 +10,12 @@ LOW = 0.05                                    # 이보다 낮은 모서리를 �
 
 
 class PlaceRule:
-    def pick_point(self, plate):
+    def pick_point(self, item):
         """작업자가 무작위로 한 곳을 가리킨다. 놓을 수 없는 곳이면 작업자가 다시 가리키듯 다시 고른다"""
         rng, side = np.random.default_rng(self.seed), np.sign(self.arm_xy()[1])
         while True:
             self.pointed = f"{rng.uniform(0.9, 2.1):.2f}/{side * rng.uniform(0.45, WALK):.2f}"
-            if self.choose_place(plate, self.pointed, first=True):
+            if self.choose_place(item, self.pointed, first=True):
                 return True
             why = "놓을 수 없어" if self.zone_side(*self.spot(self.pointed)) else "카트 옆이라"
             print(f"가리킨 곳 {self.pointed}: {why} 거절 → 다시 가리킴")
@@ -38,11 +36,11 @@ class PlaceRule:
         return side != 0 and all(self.zone_side(px, py) == side and np.hypot(px - x, py - y) <= self.spec["zone_r"]
                                  for px, py in points)
 
-    def spot_step(self, plate, slot):
+    def spot_step(self, item, slot):
         """이 판을 놓을 곳을 정해 self.slot 에 둔다"""
-        got = self.choose_place(plate, slot)
+        got = self.choose_place(item, slot)
         if got is None:
-            self.add(f"{plate}→{slot} 놓을 수 있나", "거절", [], None, miss=1,
+            self.add(f"{self.name(item)}→{slot} 놓을 수 있나", "거절", [], None, miss=1,
                      note="지정한 구역에 놓을 자리가 없음 (줄을 잇지도, 새 줄을 놓지도 못함) → 잡지 않고 알림")
             return False
         self.slot = got
@@ -56,17 +54,17 @@ class PlaceRule:
         e = np.array([x, y]) + u * self.spec["plate_h"] / 2
         return self.pile.height([e - u * s + v * w for s in (0, 0.01, 0.02) for w in np.linspace(-0.15, 0.15, 13)])
 
-    def choose_place(self, plate, slot, first=False):
+    def choose_place(self, item, slot, first=False):
         """이 판을 놓을 곳 "x/y" 와 놓을 면의 높이(self.base)를 정한다. 놓을 곳이 없으면 None.
         1) 있는 줄의 바깥쪽 끝 바닥에 모서리를 대고 앞 판에 기대게  2) 안 되면 나란한 새 줄을 카트에 가까운 쪽부터
         3) 얇은 판은 바닥에 못 놓으므로 줄의 끝 판 위에 걸친다. 자리가 없으면 거절한다.
         판의 수나 줄의 수는 정해 두지 않는다. 판의 크기·무게, 팔이 닿는 거리, 구역, 놓인 판을 잰 값으로만 정한다"""
         rows = range(0 if first else len(self.rows))
-        if dict(bs.PLATES)[plate] < THIN:
+        if item.thick < THIN:
             tries = [("판 위", k, c) for k in rows for c in self.next_in_row(k, ON_TOP)]
         else:
-            tries = [("줄 잇기", k, c) for k in rows for c in self.next_in_row(k, BESIDE)] + [("새 줄", None, c) for c in self.new_row()]
-        far = self.reach_limit(plate)                        # 이 무게로 팔을 뻗어도 되는 거리
+            tries = [("줄 잇기", k, c) for k in rows for c in self.next_in_row(k, BESIDE)] + [("새 줄", None, c) for c in self.new_row(item)]
+        far = self.reach_limit(item)                        # 이 무게로 팔을 뻗어도 되는 거리
         for how, k, (x, y) in tries:
             if np.hypot(*(np.array([x, y]) - self.arm_base)) > far or abs(y) > WALK:
                 continue
@@ -77,11 +75,11 @@ class PlaceRule:
             self.base = self.surface(s)
             if (how == "판 위") != (self.base > 0):
                 continue
-            if self.can_place(plate, s) and self.stays(plate, s, slot, how):
+            if self.can_place(item, s) and self.stays(item, s, slot, how):
                 if not first:
                     if k is None:
                         self.rows.append([])
-                    self.rows[-1 if k is None else k].append((plate, s))
+                    self.rows[-1 if k is None else k].append((self.name(item), s))
                     self.how = how
                 return s
         self.base = 0.0
@@ -101,11 +99,11 @@ class PlaceRule:
         end = ((ends[:, :2] - p) @ u).max()
         return [p + u * (end + off - self.spec["plate_h"] / 2) for off in offsets]
 
-    def new_row(self):
+    def new_row(self, item):
         """나란한 줄의 첫 자리들. 가리킨 곳을 지나는 선의 양옆 줄부터, 줄마다 카트에 가까운 쪽부터 바깥으로"""
         p, zone = np.array(self.spot(self.pointed)), self.spec["zone_r"]
         a = self.lay_yaw(*p)
-        u, v, wide = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)]), bs.PLATE_W + self.spec["row_gap"]
+        u, v, wide = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)]), item.size[1] / 1000 + self.spec["row_gap"]
         out = []
         for side in np.arange(wide / 2, zone, wide):
             for s in (1, -1):
@@ -119,9 +117,9 @@ class PlaceRule:
         return self.pile.height([np.array([x, y]) + i * u + j * v for i in np.linspace(-0.12, 0.14, 6)
                                  for j in np.linspace(-0.17, 0.17, 7)]) == 0
 
-    def stays(self, plate, slot, pointed, how):
+    def stays(self, item, slot, pointed, how):
         """미리 놓아 보고, 판이 미끄러져 떨어지거나 먼저 놓은 판을 떨어뜨리지 않는지, 모든 판이 구역 안에 남는지 본다"""
-        th, keep = dict(bs.PLATES)[plate], self.pile.save()
+        plate, th, keep = self.name(item), item.thick, self.pile.save()
         low = {n: self.pile.lowest(n) for n in self.pile.down}
         self.pile.release(plate, self.lift_path(slot, th))
         ok = self.pile.lowest(plate) > self.base - 0.06 and all(self.pile.lowest(n) > z - 0.02 for n, z in low.items())

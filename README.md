@@ -17,8 +17,9 @@
 | `models/` | P3020 근사 모델 |
 | `scripts/` | 장면 생성, 경로 계산·최적화, 지표, 센서와 구동 확인 |
 | `scenes/` | MuJoCo 장면 XML (v5) |
-| `src/` | 로봇 프로그램 |
-| `tests/` | 판정 테스트 |
+| `src/carrier/` | 로봇 프로그램. 감지, 판단, 행동, 안전, 기록, 연결 폴더로 나눔 |
+| `config/` | 거리, 시간, 힘의 기준값 |
+| `tests/` | 단위 시험(`unit/`), 전이 시험(`fsm/`) |
 | `logs/` | 실행 기록 |
 | `old/` | 예전 컨셉의 문서, 코드, 장면(v1 ~ v4), 모델, 기록, 그림. 지금 코드와 서로 쓰지 않는다 |
 
@@ -32,4 +33,4 @@ uv run python scripts/check_scene.py
 uv run python scripts/plan_path.py --view
 ```
 
-자주 쓰는 명령과 정상 결과는 [개발 환경 명세](docs/day05/env_day05_v1.md)에 있다.
+무엇이 어느 폴더에 있는지는 [구조 대응표](docs/structure.md)에, 자주 쓰는 명령과 정상 결과는 [개발 환경 명세](docs/day05/env_day05_v1.md)에 있다.

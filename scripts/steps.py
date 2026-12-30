@@ -20,7 +20,6 @@ import pickle
 
 import numpy as np
 
-import build_scene as bs
 import metrics
 from common import snap
 from kinematics import ROOT
@@ -90,7 +89,7 @@ class StepCache:
 
     def set_up(self, scene_arrays):
         self.rows, self.drops, self.last, self.done, self.mass = [], [], {}, [], self.W.mass
-        self.scene_key = digest(scene_arrays, bs.PLATES, [metrics.plate_mass(t) for _, t in bs.PLATES])
+        self.scene_key = digest(scene_arrays, self.items, [metrics.plate_mass(x.thick) for x in self.items])
         self.codes = {}
 
     def capture(self):
@@ -110,18 +109,19 @@ class StepCache:
         self.W.apply(self.st)
         self.sync_pose()
 
-    def key(self, part, plate, inputs):
+    def key(self, part, item, inputs):
         if part not in self.codes:
             self.codes[part] = digest([code_text(f) for f in CODE[part]])
         seed = self.seed if part in ("point", "look", "go", "carry", "home") else None      # 난수를 쓰는 부분만
-        return digest(part, plate, self.codes[part], self.scene_key, {k: self.spec.get(k) for k in SETTING[part]},
+        return digest(part, item, self.codes[part], self.scene_key, {k: self.spec.get(k) for k in SETTING[part]},
                       seed, type(self).__name__, self.q, snap(self.st), inputs)
 
-    def step(self, part, plate, fn, inputs=()):
+    def step(self, part, item, fn, inputs=()):
         """한 부분을 실행한다. 저장된 결과가 있으면 그것을 쓴다. fn 은 되면 True 를 돌려준다"""
+        plate = self.name(item) if item else None
         name = f"{plate}:{part}" if plate else part
         start = self.capture()
-        f = CACHE / f"{part}_{self.key(part, plate, inputs)}.pkl"
+        f = CACHE / f"{part}_{self.key(part, item, inputs)}.pkl"
         ns, nf, nd = len(self.segs), len(self.frames), len(self.drops)
         tag = f"{plate}→{self.slot}"
         reuse = f.exists() and not self.fresh

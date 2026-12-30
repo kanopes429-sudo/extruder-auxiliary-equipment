@@ -25,7 +25,7 @@ LIMIT = np.array([430, 800, 460, 55, 45.0])     # 설명서: 관절별 최대 �
 
 def stretched(job):
     """팔을 수평으로 끝까지 뻗고 20kg 판을 든 자세의 힘 (작업에서는 쓰지 않는 자세)"""
-    job.W.apply(dict(removed=["P6"], carry="P6", placed={}))
+    job.W.apply(dict(removed=["P6"], carry=job.by_name["P6"], placed={}))
     job.d.qpos[:], job.d.qvel[:] = 0, 0
     job.d.qpos[job.ik[0]] = robots.R.extended
     mujoco.mj_forward(job.m, job.d)
